@@ -754,19 +754,14 @@
     blad.appendChild(raster);
     blad.appendChild(h('p', { class: 'bron' }, '1 = goed, 4 = slecht. Een punt betekent: die dag niets ingevuld.'));
 
-    blad.appendChild(h('h2', null, 'Wanneer de app iets voorstelt'));
+    blad.appendChild(h('h2', null, 'Wanneer je stopt of hulp zoekt'));
     var sein = function (kleur, kop, tekst) { return h('div', { class: 'sein' }, [h('i', { style: 'background:var(--' + kleur + ')' }), h('div', null, [h('strong', null, kop + ' '), tekst])]); };
     blad.appendChild(h('div', { class: 'kaart stapel' }, [
-      sein('goed', 'Training gemist?', 'Niet inhalen. De week gaat gewoon verder.'),
-      sein('let', 'Je voelt je moe, hebt flink spierpijn of sliep slecht:', 'de stevige training van die dag wordt een rustige. Bij twee van die signalen wordt hij ook korter.'),
-      sein('let', 'Je horloge meet een lagere hartslagvariatie, een hogere rusthartslag of weinig slaap:', 'dat telt mee, maar minder zwaar dan wat je zelf invult.'),
-      sein('let', 'Rustige trainingen voelen een paar keer zwaar, of je bent een week lang moe:', 'de volgende week wordt lichter.'),
-      sein('let', 'Een week wordt nooit veel zwaarder dan wat je de laatste weken deed.', 'Loop je achter op het plan, dan schuift het plan naar jou toe.'),
       sein('stop', 'Koorts of ziek onder de nek:', 'niet trainen.'),
       sein('stop', 'Pijn die bij het lopen erger wordt of \'s nachts blijft:', 'stoppen en ernaar laten kijken door een fysiotherapeut of sportarts.'),
       sein('stop', 'Menstruatie die wegblijft, weken achter elkaar moe, vaak ziek of afvallen zonder dat je dat wilt:', 'dat kan betekenen dat je te weinig eet voor wat je traint. Ga ermee naar de huisarts of een sportarts. Meer trainen lost het niet op.')
     ]));
-    blad.appendChild(h('p', { class: 'bron' }, ['Elk voorstel keur je zelf goed of af. ', h('a', { href: '#waarom' }, 'Hoe het schema werkt')]));
+    blad.appendChild(h('p', { class: 'bron' }, h('a', { href: '#waarom' }, 'Hoe het schema zich aanpast')));
 
     blad.appendChild(h('h2', null, 'Samenvatting om te delen'));
     var tekst = samenvatting(), vak = h('textarea', { readonly: true, rows: 8, id: 'samenvatting', 'aria-label': 'Samenvatting van de laatste vier weken' }, tekst);
