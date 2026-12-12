@@ -127,7 +127,7 @@ test('beoordelen: rustige trainingen die zwaar voelen', function () {
 
 test('volgende week: op schema volgt het plan', function () {
   var v = M.stelWeekVoor({ w: 3, vorige: [{ w: 1, gepland: 335, gedaan: 320 }, { w: 2, gepland: 360, gedaan: 350 }] });
-  is(v.soort, 'plan'); is(v.minuten, 390);
+  is(v.soort, 'plan'); is(v.minuten, M.planMinuten(3));
 });
 test('volgende week: niet te snel omhoog', function () {
   var v = M.stelWeekVoor({ w: 3, vorige: [{ w: 1, gepland: 335, gedaan: 200 }, { w: 2, gepland: 360, gedaan: 240 }] });
@@ -165,9 +165,9 @@ test('kracht: elke week een lijst, wisselen per vier weken en per fase', functio
     l.forEach(function (o) { waar(M.OEFENING[o.naam], 'onbekende oefening ' + o.naam); waar(!namen[o.naam], 'dubbel ' + o.naam); namen[o.naam] = 1; waar(/^\d × /.test(o.reeks), o.naam + ': ' + o.reeks); });
   });
   var naam = function (w, k, plek) { return M.krachtVanWeek(w, k).filter(function (o) { return o.plek === plek; })[0]; };
-  is(naam(1, 'a', 'Kniebuiging').naam, 'Goblet squat'); is(naam(9, 'a', 'Kniebuiging').naam, 'Squat met stang'); is(naam(9, 'a', 'Kniebuiging').reeks, '3 × 4-6, zwaar');
+  is(naam(1, 'a', 'Kniebuiging').naam, 'Goblet squat'); is(naam(9, 'a', 'Kniebuiging').naam, 'Squat met stang'); is(naam(9, 'a', 'Kniebuiging').reeks, '3 × 6-8'); is(naam(10, 'a', 'Kniebuiging').reeks, '3 × 5-6, zwaarder'); is(naam(11, 'a', 'Kniebuiging').reeks, '3 × 4-6, zwaar');
   is(naam(17, 'a', 'Kniebuiging').naam, 'Leg press'); is(naam(12, 'a', 'Kniebuiging').reeks, '2 × 4-6, zwaar', 'herstelweek een serie minder');
-  is(naam(1, 'a', 'Sprong'), undefined, 'geen sprongen in Basis 1'); is(naam(9, 'a', 'Sprong').naam, 'Enkelsprongen'); is(naam(13, 'a', 'Sprong').naam, 'Squatsprong'); is(naam(17, 'a', 'Sprong').naam, 'Sprong op een verhoging');
+  is(naam(1, 'a', 'Sprong'), undefined, 'geen sprongen in Basis 1'); is(naam(9, 'a', 'Sprong'), undefined, 'sprongen pas vanaf week 11'); is(naam(11, 'a', 'Sprong').naam, 'Enkelsprongen'); is(naam(15, 'a', 'Sprong').naam, 'Squatsprong'); is(naam(19, 'a', 'Sprong').naam, 'Sprong op een verhoging');
   is(naam(1, 'a', 'Eén been').naam, 'Split squat'); is(naam(4, 'a', 'Eén been').naam, 'Split squat'); is(naam(5, 'a', 'Eén been').naam, 'Opstap');
   is(naam(5, 'a', 'Eén been').nieuw, true); is(naam(6, 'a', 'Eén been').nieuw, false);
   is(naam(1, 'a', 'Kuit').reeks, '2 × 10-12 per been'); is(M.reeksVan('Zijplank', 'basis1', false), '2 × 25 s per kant'); is(naam(5, 'a', 'Heup').naam, 'Zijwaarts lopen met band'); is(naam(5, 'a', 'Heup').nodig, 'elastiek');
@@ -179,8 +179,63 @@ test('kracht: elke week een lijst, wisselen per vier weken en per fase', functio
   waar(/Opstap, 2 × 10-12 per been/.test(metKeuze.opbouw.join('|')), metKeuze.opbouw.join('|'));
   var alle = {}; ['a', 'b'].forEach(function (k) { M.PLEKKEN[k].forEach(function (p) { p.oef.forEach(function (n) { waar(M.OEFENING[n], 'plek verwijst naar onbekende oefening ' + n); alle[n] = 1; }); }); });
   is(Object.keys(alle).length, Object.keys(M.OEFENING).length, 'elke oefening staat op een plek');
-  var s = M.maakWeek(9).filter(function (x) { return x.sleutel === 'kracht-a'; })[0];
+  var s = M.maakWeek(11).filter(function (x) { return x.sleutel === 'kracht-a'; })[0];
   waar(s.opbouw.length >= 6 && /Squat met stang, 3 × 4-6, zwaar/.test(s.opbouw.join('|')), s.opbouw.join('|')); is(s.kracht, 'a');
+});
+
+test('week 28 is geen herstelweek', function () {
+  is(M.isHerstelweek(28), false); is(M.isHerstelweek(24), true); waar(!/herstelweek/.test(M.plekInSchema(28)), M.plekInSchema(28));
+  waar(/afbouw/.test(M.plekInSchema(27)), M.plekInSchema(27)); is(M.krachtVanWeek(28, 'a')[1].reeks, '2 × 6, licht');
+});
+
+test('opbouw per sport: geen week veel zwaarder dan de drie ervoor, ook niet bij een nieuwe fase', function () {
+  var per = [];
+  for (var w = 1; w <= 29; w++) { var p = { zwem: 0, fiets: 0, loop: 0, lang: { zwem: 0, fiets: 0, loop: 0 } }; M.maakWeek(w).forEach(function (s) { if (p[s.sport] != null) { p[s.sport] += s.minuten; p.lang[s.sport] = Math.max(p.lang[s.sport], s.minuten); } }); per[w] = p; }
+  for (var k = 2; k <= 29; k++) ['zwem', 'fiets', 'loop'].forEach(function (sp) {
+    var vorige = [per[k - 1], per[k - 2], per[k - 3]].filter(Boolean);
+    var som = Math.max.apply(null, vorige.map(function (p) { return p[sp]; })), lang = Math.max.apply(null, vorige.map(function (p) { return p.lang[sp]; }));
+    waar(per[k][sp] <= som * 1.25 + 10, 'week ' + k + ' ' + sp + ': ' + per[k][sp] + ' na hoogstens ' + som);
+    waar(per[k].lang[sp] <= lang * 1.2 + 5, 'week ' + k + ' langste ' + sp + ': ' + per[k].lang[sp] + ' na hoogstens ' + lang);
+  });
+  waar(per[9].fiets <= 125, 'fietsen in week 9: ' + per[9].fiets); waar(per[11].fiets >= 170, 'in week 11 weer op het plan: ' + per[11].fiets);
+  var di = M.maakWeek(9).filter(function (s) { return s.sleutel === 'loop-di'; })[0];
+  is(di.soort, 'versnelling', 'tempoloop pas in week 10'); is(M.maakWeek(10).filter(function (s) { return s.sleutel === 'loop-di'; })[0].soort, 'stevig');
+});
+
+test('terugkomen na weken zonder training', function () {
+  var een = M.stelWeekVoor({ w: 11, vorige: [{ w: 8, gepland: 305, gedaan: 300 }, { w: 9, gepland: 415, gedaan: 440 }, { w: 10, gepland: 465, gedaan: 0 }] });
+  is(een.soort, 'terugkomen'); is(een.minuten, 310); waar(een.sessies.some(function (s) { return s.soort === 'stevig'; }), 'na een week mag stevig blijven');
+  var twee = M.stelWeekVoor({ w: 11, vorige: [{ w: 8, gepland: 305, gedaan: 300 }, { w: 9, gepland: 415, gedaan: 0 }, { w: 10, gepland: 465, gedaan: 20 }] });
+  is(twee.soort, 'terugkomen'); is(twee.minuten, 150); waar(!twee.sessies.some(function (s) { return s.soort === 'stevig' || s.soort === 'benen'; }), 'na twee weken alles rustig');
+  var drie = M.stelWeekVoor({ w: 13, vorige: [{ w: 10, gepland: 465, gedaan: 0 }, { w: 11, gepland: 510, gedaan: 0 }, { w: 12, gepland: 355, gedaan: 0 }] });
+  is(drie.soort, 'terugkomen'); waar(drie.minuten <= M.planMinuten(13) * 0.41, 'zonder houvast 40 procent van het plan: ' + drie.minuten);
+  // de week na het terugkomen bouwt op vanaf die week, niet vanaf het volle plan
+  var daarna = M.stelWeekVoor({ w: 12, vorige: [{ w: 9, gepland: 415, gedaan: 0 }, { w: 10, gepland: 465, gedaan: 0 }, { w: 11, gepland: 150, gedaan: 150 }] });
+  is(daarna.soort, 'rustiger'); is(daarna.minuten, 210);
+  var na = M.stelWeekVoor({ w: 13, vorige: [{ w: 10, gepland: 465, gedaan: 0 }, { w: 11, gepland: 150, gedaan: 150 }, { w: 12, gepland: 190, gedaan: 190 }] });
+  is(na.soort, 'rustiger'); is(na.minuten, 260);
+  // de zware week van voor de onderbreking telt niet meer als maatstaf, ook niet als hij nog in beeld is
+  var metOud = M.stelWeekVoor({ w: 12, vorige: [{ w: 7, gepland: 445, gedaan: 440 }, { w: 8, gepland: 305, gedaan: 300 }, { w: 9, gepland: 415, gedaan: 0 }, { w: 10, gepland: 465, gedaan: 0 }, { w: 11, gepland: 150, gedaan: 150 }] });
+  is(metOud.minuten, 210);
+  // na één week ziek: een week op 70 procent, daarna snel terug
+  var naEen = M.stelWeekVoor({ w: 13, vorige: [{ w: 9, gepland: 415, gedaan: 440 }, { w: 10, gepland: 465, gedaan: 0 }, { w: 11, gepland: 310, gedaan: 310 }, { w: 12, gepland: 355, gedaan: 355 }] });
+  is(naEen.minuten, 475);
+  // onbekend is iets anders dan niets gedaan
+  var onbekend = M.stelWeekVoor({ w: 2, vorige: [{ w: 0, gepland: null, gedaan: null }, { w: 1, gepland: null, gedaan: null }] });
+  is(onbekend.soort, 'plan');
+});
+
+test('een verlaagde week telt op tot wat het voorstel zegt, met minder trainingen in plaats van hele korte', function () {
+  [[11, 150], [11, 210], [5, 155], [18, 135], [13, 290], [3, 200], [22, 400], [9, 300]].forEach(function (p) {
+    var s = M.maakWeek(p[0], { minuten: p[1] }), t = M.weekTotaal(s);
+    waar(Math.abs(t.alles - p[1]) <= 25, 'week ' + p[0] + ' gevraagd ' + p[1] + ', opgeteld ' + t.alles);
+    waar(s.length >= 3, 'minstens drie trainingen');
+    s.forEach(function (x) { waar(x.minuten >= (x.soort === 'koppel' ? 5 : 15), 'week ' + p[0] + ' ' + x.sleutel + ' is ' + x.minuten + ' min'); }); // de koppelloop is van zichzelf kort
+    waar(s.some(function (x) { return x.soort === 'vast'; }), 'de vaste zwemtraining blijft');
+    waar(s.some(function (x) { return x.sleutelsessie; }), 'de lange training blijft');
+  });
+  var v = M.stelWeekVoor({ w: 11, vorige: [{ w: 8, gepland: 305, gedaan: 300 }, { w: 9, gepland: 415, gedaan: 0 }, { w: 10, gepland: 465, gedaan: 0 }] });
+  waar(v.redenen.some(function (r) { return /trainingen in plaats van/.test(r); }), v.redenen.join(' '));
 });
 
 console.log(goed + ' goed, ' + fout + ' fout');
