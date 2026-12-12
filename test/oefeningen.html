@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8"><title>Proefvel oefeningen</title>
+<link rel="stylesheet" href="../stijl.css">
+<style>body{padding:8px}.vel{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.vak{background:#1c1c1f;border:1px solid #333}.vak b{display:block;font:11px monospace;color:#aaa;padding:2px 4px}.rij{display:grid;grid-template-columns:repeat(3,1fr)}</style>
+</head><body><div class="vel" id="vel"></div>
+<script src="../oefening.js"></script>
+<script>
+var deel = (location.hash || '#').slice(1).split(',').filter(Boolean);
+if (deel.length) { document.getElementById('vel').style.cssText = 'grid-template-columns:1fr 1fr;max-width:1260px'; }
+window.addEventListener('hashchange', function () { location.reload(); });
+Oefening.namen.forEach(function (n, i) {
+  if (deel.length && deel.indexOf(String(i)) < 0) return;
+  var vak = document.createElement('div'); vak.className = 'vak'; var b = document.createElement('b'); b.textContent = i + ' ' + n; vak.appendChild(b);
+  var rij = document.createElement('div'); rij.className = 'rij';
+  (['Dead bug','Bird dog','Sprong op een verhoging'].indexOf(n) >= 0 ? [0.25, 0.5, 0.75] : [0, 0.5, 1]).forEach(function (t) { rij.appendChild(Oefening.stilstaand(n, t)); });
+  vak.appendChild(rij); document.getElementById('vel').appendChild(vak);
+});
+</script></body></html>
