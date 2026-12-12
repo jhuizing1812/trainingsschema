@@ -74,7 +74,7 @@
     laad();
   }
   function laad() {
-    S.geladen = false; S.vandaag = S.bron.vandaag();
+    S.geladen = false; S.schuifMee = null; S.vandaag = S.bron.vandaag();
     // alles vanaf zes weken voor het schema, zodat het seizoensoverzicht ook in juli nog laat zien wat er in december is gedaan
     var vroeg = M.plusDagen(M.SEIZOEN.start, -42), kort = M.plusDagen(S.vandaag, -77);
     S.van = vroeg < kort ? vroeg : kort; S.tot = M.plusDagen(S.vandaag, 28);
@@ -112,6 +112,30 @@
   function vrijeDagen() { return M.schoonVrij(instellingen().v); }
   function isVrij(dagNr) { return vrijeDagen().indexOf(dagNr) >= 0; }
   function Hoofd(x) { return x.charAt(0).toUpperCase() + x.slice(1); }
+  function naarVrijeDagen() {
+    return h('a', { href: '#instellingen', class: 'tekstknop', style: 'padding:0;display:inline-block;margin-top:6px', onclick: function (ev) {
+      ev.preventDefault(); location.hash = '#instellingen';
+      setTimeout(function () { var k = $('vrije-dagen'); if (k) k.scrollIntoView({ block: 'start' }); }, 80);
+    } }, 'Vrije dagen aanpassen');
+  }
+  /* Na een andere keuze van vrije dagen: welke trainingen die al in de agenda staan horen nu op een andere dag?
+     In de week die loopt alleen wat op een vrije dag staat; in latere weken de hele indeling. */
+  function meeschuiven(vrij) {
+    var uit = { schuif: [], blijft: 0 }, nuW = Math.max(1, huidigeWeek());
+    for (var w = nuW; w <= 30; w++) (function (w) {
+      var week = sessiesVanWeek(w); if (!week.length) return;
+      var k = koppel(week), doel = {};
+      M.maakWeek(w, { vrij: vrij }).forEach(function (s) { doel[s.sleutel] = s.datum; });
+      week.forEach(function (s) {
+        var st = statusVan(s, k), naar = doel[s.sleutel], opVrij = vrij.indexOf(M.dagVanWeek(s.datum)) >= 0;
+        if ((st !== 'vandaag' && st !== 'komt') || s.sport === 'wedstrijd' || !naar || naar === s.datum) return;
+        if (w === nuW && !opVrij) return;
+        if (naar < S.vandaag) { if (opVrij) uit.blijft++; return; }
+        uit.schuif.push({ s: s, naar: naar, week: week });
+      });
+    })(w);
+    return uit;
+  }
   /* Welke varianten ze zelf koos voor de krachttrainingen van week w: {a: {plek: naam}, b: {...}}. Staat bij de maandag van die week. */
   function keuzesVan(w) { var d = S.wel[M.weekStart(w)]; return (d && d.eigen && d.eigen.k) || {}; }
   function zetKeuze(w, welke, plek, naam) {
@@ -366,12 +390,15 @@
   }
 
   function verplaats(s, week, doel) {
+    return verplaatsStil(s, week, doel).then(function () { bericht('Verplaatst naar ' + M.DAGEN[M.dagVanWeek(doel)]); teken(); });
+  }
+  function verplaatsStil(s, week, doel) {
     return S.bron.verplaatsTraining(s.afspraakId, doel).then(function (a) {
       if (a && a.naam && a.soort) { S.agenda = S.agenda.map(function (x) { return x.afspraakId === a.afspraakId ? a : x; }); return; }
       // kwam de afspraak zonder tekst terug, dan wordt hij alsnog helemaal opnieuw weggeschreven
       var nieuw = M.bouwSessie(s.sleutel, s.week, { datum: doel, minuten: s.minuten, soort: s.soort, kracht: keuzesVan(s.week) }); nieuw.afspraakId = s.afspraakId;
       return schrijfSessie(nieuw, week.map(function (x) { return x.id === s.id ? nieuw : x; }));
-    }).then(function () { bericht('Verplaatst naar ' + M.DAGEN[M.dagVanWeek(doel)]); teken(); });
+    });
   }
   /* Slepen: pak de greep, sleep naar een andere dag. Past het niet zomaar, dan opent de kaart met de waarschuwing. */
   function greep(s, week, kaart) {
@@ -482,7 +509,7 @@
       blad.appendChild(h('h2', null, vandaag.length ? 'Vandaag' : 'Vandaag geen training'));
       if (vandaag.length) blad.appendChild(h('div', { class: 'stapel' }, vandaag.map(function (s, i) { return sessieKaart(s, { open: i === 0, week: week, koppeling: koppeling }); })));
       else blad.appendChild(h('div', { class: 'rustkaart' }, [h('strong', null, isVrij(M.dagVanWeek(S.vandaag)) ? 'Je vrije dag' : 'Rust hoort bij het schema'),
-        isVrij(M.dagVanWeek(S.vandaag)) ? 'Op deze dag plant de app geen training.' : 'Van rust word je sterker: je lichaam verwerkt nu de trainingen van de afgelopen dagen.']));
+        isVrij(M.dagVanWeek(S.vandaag)) ? ['Op deze dag plant de app geen training. ', naarVrijeDagen()] : 'Van rust word je sterker: je lichaam verwerkt nu de trainingen van de afgelopen dagen.']));
       var open = week.filter(function (s) { return statusVan(s, koppeling) === 'open'; });
       if (open.length) {
         blad.appendChild(h('h2', null, 'Nog invullen'));
@@ -691,7 +718,7 @@
       lijst.appendChild(h('div', { class: 'dag' + (dd === S.vandaag ? ' nu' : ''), id: 'dag-' + dd }, [
         h('div', { class: 'dagnaam' }, [M.DAGKORT[j], h('small', null, M.datumKort(dd))]),
         h('div', { class: 'stapel' }, ss.length ? ss.map(function (s) { return sessieKaart(s, { week: week, koppeling: koppeling, voorstel: !!voorstel, sleepbaar: true, plek: 'w' }); })
-          : h('div', { class: 'rustkaart' }, [h('strong', null, isVrij(j) ? 'Vrije dag' : 'Rustdag'), isVrij(j) ? 'Hier plant de app geen training.' : 'Herstel. Deze rustdag kan ook op een andere dag vallen als je een training verplaatst.']))
+          : h('div', { class: 'rustkaart' }, [h('strong', null, isVrij(j) ? 'Vrije dag' : 'Rustdag'), isVrij(j) ? ['Hier plant de app geen training. ', naarVrijeDagen()] : 'Herstel. Deze rustdag kan ook op een andere dag vallen als je een training verplaatst.']))
       ]));
     }
     blad.appendChild(lijst);
@@ -908,15 +935,39 @@
       if (!toon()) return;
       var v = M.schoonVrij(gekozen());
       doe(form.querySelector('button[type=submit]'), function () {
-        return wijzigDag(instelDatum(), function (d) { d.eigen.v = v; }).then(function () { bericht('Opgeslagen'); teken(); });
+        return wijzigDag(instelDatum(), function (d) { d.eigen.v = v; }).then(function () {
+          var m = meeschuiven(v); S.schuifMee = m.schuif.length || m.blijft ? m : null;
+          bericht('Opgeslagen'); teken();
+          var k = $('vrije-dagen'); if (k && S.schuifMee) k.scrollIntoView({ block: 'start' });
+        });
       }, fout).catch(function () {});
     } }, [
       h('fieldset', { class: 'vraag' }, [h('legend', null, 'Op welke dagen train je niet?'),
         h('div', { class: 'keuze zeven' }, M.DAGKORT.map(function (naam, i) { return h('label', null, [h('input', { type: 'checkbox', name: 'vrij', value: i, checked: nu.indexOf(i) >= 0, 'aria-label': M.DAGEN[i] }), h('span', null, naam)]); }))]),
-      h('small', { style: 'display:block;color:var(--zacht);margin-top:8px' }, 'Geldt voor elke week die je hierna in je agenda zet. Een week die er al in staat verandert niet; daarin verplaats je zelf.'),
+      h('small', { style: 'display:block;color:var(--zacht);margin-top:8px' }, 'Geldt voor elke week die je hierna in je agenda zet. Staan er al trainingen in je agenda, dan vraagt de app na het bewaren of die mee moeten schuiven.'),
       beeld, fout, h('button', { type: 'submit', class: 'knop stil', style: 'margin-top:14px' }, 'Bewaar')
     ]);
-    blad.appendChild(h('h2', null, 'Je vrije dagen'));
+    blad.appendChild(h('h2', { id: 'vrije-dagen', style: 'scroll-margin-top:80px' }, 'Je vrije dagen'));
+    var m = S.schuifMee;
+    if (m) {
+      var fout2 = h('p', { class: 'foutregel', role: 'alert' });
+      blad.appendChild(h('div', { class: 'advies let', style: 'margin-bottom:12px' }, [
+        h('div', { class: 'stand' }, 'Al in je agenda'),
+        h('h3', null, m.schuif.length ? (m.schuif.length === 1 ? '1 training hoort nu op een andere dag' : m.schuif.length + ' trainingen horen nu op een andere dag') : 'Er staat nog een training op een vrije dag'),
+        m.schuif.length ? h('ul', { class: 'weekbeeld', style: 'margin:0 0 10px' }, m.schuif.map(function (x) {
+          return h('li', { style: 'display:block' }, x.s.titel + ': ' + datumLang(x.s.datum) + ' wordt ' + datumLang(x.naar));
+        })) : null,
+        m.blijft ? h('p', { style: 'margin:0 0 8px' }, (m.blijft === 1 ? 'Eén training staat' : m.blijft + ' trainingen staan') + ' deze week nog op een vrije dag en ' + (m.blijft === 1 ? 'past' : 'passen') + ' niet vanzelf op een andere dag. Verplaats die zelf onder Week.') : null,
+        h('div', { class: 'knoppen' }, [
+          m.schuif.length ? h('button', { type: 'button', class: 'knop', onclick: function (ev) {
+            doe(ev.currentTarget, function () {
+              return naElkaar(m.schuif, function (x) { return verplaatsStil(x.s, x.week, x.naar); }).then(function () { S.schuifMee = null; bericht('Verschoven'); teken(); });
+            }, fout2).catch(function () { S.schuifMee = null; teken(); bericht('Niet alles is verschoven. Kijk onder Week wat er nog staat.'); });
+          } }, 'Verschuif ze mee') : null,
+          h('button', { type: 'button', class: 'knop lijn', onclick: function () { S.schuifMee = null; teken(); } }, m.schuif.length ? 'Laat staan' : 'Begrepen')
+        ]), fout2
+      ]));
+    }
     blad.appendChild(form);
     toon();
   }
