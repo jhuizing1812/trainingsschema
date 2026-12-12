@@ -147,7 +147,7 @@
   };
   var REEKS = {
     hoofd: { basis1: '3 × 8-10', basis2: '3 × 4-6, zwaar', opbouw: '2 × 4-6', piek: '2 × 6, licht', afbouw: '1 × 8, licht' },
-    bij: { basis1: '2 × 10-12', basis2: '3 × 8-10', opbouw: '2 × 8-10', piek: '2 × 10', afbouw: '2 × 10' },
+    bij: { basis1: '2 × 10-12', basis2: '2 × 8-10', opbouw: '2 × 8-10', piek: '2 × 10', afbouw: '2 × 10' },
     sprong: { basis1: '2 × 10', basis2: '2 × 10', opbouw: '3 × 10', piek: '2 × 8', afbouw: '2 × 8' },
     houd: { alle: '3 × 30-40 s' }, kant: { alle: '2 × 8' }, schouder: { alle: '2 × 12-15' }
   };
@@ -181,6 +181,18 @@
       return { plek: p.plek, naam: naam, reeks: reeksVan(naam, fase, herstel, w), hoe: OEFENING[naam][1], voor: OEFENING[naam][0], nodig: OEFENING[naam][4],
         nieuw: !eigen && vorige !== naam, gekozen: !!eigen && eigen !== standaard, varianten: p.oef };
     });
+  }
+
+  /* Hoe lang een krachttraining duurt, opgeteld uit de oefeningen van die week: warm worden plus per serie de tijd
+     voor de serie en de rust erna. Zware series vragen meer rust; oefeningen per been of per kant duren langer. */
+  function krachtDuur(w, welke, keuzes) {
+    var tot = welke === 'a' ? 8 : 5;
+    krachtVanWeek(w, welke, keuzes).forEach(function (o) {
+      var soort = OEFENING[o.naam][2], series = +(o.reeks.match(/^(\d)/) || [0, 2])[1];
+      var perSerie = soort === 'hoofd' ? (/zwaar|4-6|5-6/.test(o.reeks) ? 3 : 2) : soort === 'sprong' || soort === 'houd' ? 1 : soort === 'schouder' ? 1.2 : 1.5;
+      tot += series * perSerie * (OEFENING[o.naam][3] ? 1.7 : 1);
+    });
+    return Math.max(15, r5(tot));
   }
 
   // ---------- bouwers: maken van (soort, minuten, fase) een complete training ----------
@@ -217,6 +229,7 @@
           stappen: ['- Rustig lopen ' + m + 'm Z2 HR'] };
       },
       versnelling: function (m) {
+        if (m < 25) return BOUW.loop.rustig(m); // te kort voor inlopen, versnellingen en uitlopen
         var rustig = Math.max(5, m - 20), inl = m - rustig - 10;
         return { titel: 'Rustige duurloop met versnellingen', zwaarte: 'Rustig', gevoel: 'Je kunt hele zinnen praten',
           doel: 'Basisconditie en een vlotte pas', stevigMin: 2,
@@ -440,7 +453,7 @@
     var kort = keuzes.minuten != null && keuzes.minuten < 0.8 * SEIZOEN.uren[w - 1] * 60; // duidelijk minder dan het plan: ook kracht korter
     var tel = function (lijst) {
       var vast = 0, rek = 0;
-      lijst.forEach(function (d) { if (d.vast) vast += vasteMinuten(d, herstel || kort); else rek += d.basis; });
+      lijst.forEach(function (d) { if (d.vast) vast += vasteMinuten(d, w, kort); else rek += d.basis; });
       return { vast: vast, schaal: (doel - vast) / rek };
     };
     // Is de week veel korter dan normaal, dan vervallen er trainingen in plaats van dat ze allemaal heel kort worden.
@@ -457,7 +470,7 @@
     }
     var schaal = tel(defs).schaal;
     var onder = function (d) { return licht ? r5(d.min * 0.5) : d.min; };
-    var min = defs.map(function (d) { return d.vast ? vasteMinuten(d, herstel || kort) : klem(r5(d.basis * schaal), onder(d), d.max); });
+    var min = defs.map(function (d) { return d.vast ? vasteMinuten(d, w, kort) : klem(r5(d.basis * schaal), onder(d), d.max); });
     var g = grenzenVoor(w);
     if (g) ['zwem', 'fiets', 'loop'].forEach(function (sp) {
       var som = 0; defs.forEach(function (d, i) { if (d.sport === sp) som += min[i]; });
@@ -476,7 +489,11 @@
     });
   }
   function planMinuten(w) { return weekTotaal(maakWeek(w)).alles; }
-  function vasteMinuten(d, herstel) { return d.sport === 'kracht' && herstel ? Math.max(15, r5(d.basis * 0.6)) : d.basis; }
+  function vasteMinuten(d, w, kort) {
+    if (d.sport !== 'kracht') return d.basis;
+    var m = krachtDuur(w, d.soort === 'boven' ? 'b' : 'a'); // een herstelweek zit al in het aantal series
+    return kort ? Math.max(15, r5(m * 0.6)) : m;
+  }
 
   function weekTotaal(sessies) {
     var t = { zwem: 0, fiets: 0, loop: 0, kracht: 0, alles: 0, stevig: 0, aantal: 0 };
@@ -614,6 +631,9 @@
       if (c.slaap >= 4) { punten += 1; signalen.push({ bron: 'jij', tekst: 'Je hebt slecht geslapen' }); }
       if (c.stemming >= 4) { punten += 0.5; signalen.push({ bron: 'jij', tekst: 'Je zit niet lekker in je vel' }); }
       if (c.motivatie >= 4) { punten += 0.5; signalen.push({ bron: 'jij', tekst: 'Je hebt geen zin om te trainen' }); }
+      var g = invoer.checkinGisteren;
+      if (g && c.vermoeidheid >= 3 && g.vermoeidheid >= 3) { punten += 0.5; signalen.push({ bron: 'jij', tekst: 'Je bent de tweede dag op rij moe' }); }
+      if (g && c.spierpijn >= 3 && g.spierpijn >= 3) { punten += 0.5; signalen.push({ bron: 'jij', tekst: 'Je hebt de tweede dag op rij flink spierpijn' }); }
     }
     var hrv = tegenNormaal(welzijn, invoer.datum, 'hrv', 7);
     if (hrv && hrv.sd && hrv.nu < hrv.normaal - 0.5 * hrv.sd) { horloge += 1; signalen.push({ bron: 'horloge', tekst: 'Je hartslagvariatie is deze week lager dan normaal voor jou (' + Math.round(hrv.nu) + ' tegen ' + Math.round(hrv.normaal) + ')' }); }
@@ -628,12 +648,16 @@
     if (zwaarGevoeld >= 2) { punten += 1; signalen.push({ bron: 'jij', tekst: 'Rustige trainingen voelden deze week ' + zwaarGevoeld + ' keer zwaar' }); }
 
     var niveau = punten >= 2 ? 2 : punten >= 1 ? 1 : 0;
+    // Eén licht signaal (moe, spierpijn of slecht geslapen, en verder niets) is in een opbouwweek normaal:
+    // dan alleen opletten, nog geen voorstel om de training te veranderen.
+    var alleenLetten = punten >= 1 && punten < 1.5;
     var advies = [];
     var ziek = c ? c.ziek || 0 : 0, pijn = c ? c.pijn || 0 : 0;
+    if (ziek >= 1 || pijn >= 1) alleenLetten = false;
     if (ziek >= 2) { niveau = 3; signalen.unshift({ bron: 'jij', tekst: 'Je bent ziek' }); advies.push('Met koorts of klachten onder de nek (hoesten vanuit je borst, spierpijn door je hele lijf, buikgriep) train je niet. Begin pas weer als je een dag klachtenvrij bent, en dan rustig.'); }
     else if (ziek === 1) { niveau = Math.max(niveau, 1); signalen.unshift({ bron: 'jij', tekst: 'Je bent verkouden' }); advies.push('Alleen verkouden, zonder koorts: rustig trainen mag. Voel je je tijdens de training slechter worden, stop dan.'); }
-    if (pijn >= 2) { signalen.unshift({ bron: 'jij', tekst: 'Je hebt ergens pijn' }); advies.push('Pijn die bij het lopen erger wordt of \'s nachts blijft: stoppen en ernaar laten kijken door een fysiotherapeut of sportarts.'); }
-    else if (pijn === 1) { signalen.unshift({ bron: 'jij', tekst: 'Je voelt een pijntje' }); advies.push('Wordt het tijdens de training erger, stop dan. Blijft het drie dagen, laat er dan naar kijken.'); }
+    if (pijn >= 2) { niveau = Math.max(niveau, 2); signalen.unshift({ bron: 'jij', tekst: 'Je hebt ergens pijn' }); advies.push('Pijn die bij het lopen erger wordt of \'s nachts blijft: stoppen en ernaar laten kijken door een fysiotherapeut of sportarts.'); }
+    else if (pijn === 1) { niveau = Math.max(niveau, 1); signalen.unshift({ bron: 'jij', tekst: 'Je voelt een pijntje' }); advies.push('Wordt het tijdens de training erger, stop dan. Blijft het drie dagen, laat er dan naar kijken.'); }
 
     var wijzigingen = [];
     (invoer.sessies || []).forEach(function (s) {
@@ -647,7 +671,7 @@
         else if (s.soort === 'benen') w = { type: 'vervalt', tekst: s.titel + ' vervalt vandaag' };
         else if (s.soort === 'lang' || s.soort === 'koppel') w = { type: 'korter', minuten: r5(s.minuten * 0.65), tekst: s.titel + ' wordt korter: ' + duur(r5(s.minuten * 0.65)) + ' in plaats van ' + duur(s.minuten) };
         else if (s.soort === 'rustig' || s.soort === 'duur' || s.soort === 'techniek') w = { type: 'korter', minuten: r5(s.minuten * 0.75), tekst: s.titel + ' wordt korter: ' + duur(r5(s.minuten * 0.75)) };
-      } else if (niveau === 1 || pijn === 1) {
+      } else if (niveau === 1 && !alleenLetten) {
         if (s.soort === 'stevig' || s.soort === 'versnelling') w = { type: 'rustiger', soort: 'rustig', minuten: s.minuten, tekst: s.titel + ' wordt een rustige training, even lang' };
         else if (s.soort === 'benen') w = { type: 'rustiger', soort: 'benen-licht', minuten: r5(s.minuten * 0.75), tekst: s.titel + ' wordt de lichte versie' };
         else if (s.soort === 'lang' && niveau === 1) w = { type: 'korter', minuten: r5(s.minuten * 0.8), tekst: s.titel + ' wordt iets korter: ' + duur(r5(s.minuten * 0.8)) };
@@ -656,23 +680,25 @@
       else if (niveau >= 1 && s.soort === 'vast') advies.push('Bij je vaste zwemtraining kun je de training van de groep rustig meedoen: sla de snelle stukken over.');
     });
 
+    if (alleenLetten && niveau === 1 && (invoer.sessies || []).some(function (s) { return s.zwaar || s.soort === 'versnelling'; }))
+      advies.push('Eén signaal is nog geen reden om de training te veranderen. Begin rustig. Voelt het na het inlopen niet goed, maak er dan een rustige training van.');
     if (niveau >= 1 && niveau < 3 && (invoer.sessies || []).length && !wijzigingen.length && !advies.length)
       advies.push('De training van vandaag is al rustig. Doe hem op gevoel en stop als het niet gaat.');
-    var kop = niveau === 3 ? 'Vandaag niet trainen' : niveau === 2 ? 'Vandaag een stap terug' : niveau === 1 ? 'Vandaag iets rustiger' : (c ? 'Je kunt trainen zoals gepland' : 'Vul in hoe je je voelt');
+    var kop = niveau === 3 ? 'Vandaag niet trainen' : niveau === 2 ? 'Vandaag een stap terug' : niveau === 1 ? (alleenLetten ? 'Vandaag goed opletten' : 'Vandaag iets rustiger') : (c ? 'Je kunt trainen zoals gepland' : 'Vul in hoe je je voelt');
     if (niveau > 0 && !wijzigingen.length && !(invoer.sessies || []).length)
       advies.push(invoer.alGedaan ? 'Je training van vandaag zit erop. Gebruik de rest van de dag om te herstellen.' : 'Er staat vandaag geen training. Gebruik de dag om te herstellen.');
-    return { niveau: niveau, kleur: niveau >= 2 ? 'stop' : niveau === 1 ? 'let' : 'goed', kop: kop, signalen: signalen, wijzigingen: wijzigingen, advies: advies, ingevuld: !!c };
+    return { niveau: niveau, kleur: niveau >= 2 ? 'stop' : niveau === 1 ? 'let' : 'goed', kop: kop, signalen: signalen, wijzigingen: wijzigingen, advies: advies, ingevuld: !!c, pijn: pijn, ziek: ziek };
   }
 
   /* Een goedgekeurde wijziging toepassen op de lijst trainingen. Geeft een nieuwe lijst terug. */
-  function pasToe(sessies, wijzigingen) {
+  function pasToe(sessies, wijzigingen, kracht) {
     var uit = [];
     sessies.forEach(function (s) {
       var w = null;
       wijzigingen.forEach(function (x) { if (x.sessieId === s.id) w = x; });
       if (!w) return uit.push(s);
       if (w.type === 'vervalt') return;
-      var n = bouwSessie(s.sleutel, s.week, { datum: w.datum || s.datum, soort: w.soort || s.soort, minuten: w.minuten != null ? w.minuten : s.minuten });
+      var n = bouwSessie(s.sleutel, s.week, { datum: w.datum || s.datum, soort: w.soort || s.soort, minuten: w.minuten != null ? w.minuten : s.minuten, kracht: kracht });
       uit.push(n);
     });
     return uit;
@@ -716,7 +742,7 @@
       var laatste = vorige.length ? vorige[vorige.length - 1] : null;
       if (laatste && !isHerstelweek(laatste.w) && laatste.gepland > 0 && laatste.gedaan < 0.6 * laatste.gepland && laatste.gepland < minuten) {
         minuten = laatste.gepland; soort = 'herhaal';
-        redenen.push('Vorige week lukte ' + duur(laatste.gedaan) + ' van de ' + duur(laatste.gepland) + '. In plaats van door te bouwen herhalen we die week.');
+        redenen.push('In week ' + laatste.w + ' lukte ' + duur(laatste.gedaan) + ' van de ' + duur(laatste.gepland) + '. In plaats van door te bouwen herhalen we die week.');
       }
     }
     var moe = invoer.vermoeidheid7 != null && invoer.vermoeidheid7 >= 3, zwaar = (invoer.zwaarGevoeld || 0) >= 3;
@@ -726,11 +752,17 @@
       if (soort !== 'terugkomen') soort = 'herstel';
       redenen.push((moe ? 'Je gaf de afgelopen week vaak aan dat je moe was. ' : 'Rustige trainingen voelden de afgelopen week vaak zwaar. ') + 'Daarom een lichtere week, zodat je kunt bijkomen.');
     }
+    var laatsteTwee = vorige.filter(function (v) { return v.gepland > 0; }).slice(-2), teVeel = false;
+    if (laatsteTwee.length === 2 && laatsteTwee.every(function (v) { return v.gedaan > v.gepland * 1.2 && v.gedaan - v.gepland >= 45; })) {
+      teVeel = true;
+      redenen.push('Je trainde de laatste twee weken duidelijk meer dan gepland: ' + duur(laatsteTwee[0].gedaan) + ' en ' + duur(laatsteTwee[1].gedaan) + ', tegen ' + duur(laatsteTwee[0].gepland) + ' en ' + duur(laatsteTwee[1].gepland) + '. Je wordt sterker in de rust tussen de trainingen, dus die rust heb je nodig. Houd je deze week aan het plan.');
+    }
     if (!redenen.length) redenen.push(isHerstelweek(w) ? 'Een herstelweek volgens het plan.' : 'Deze week volgt het plan: je zit op schema.');
+    if (vorige.some(function (v) { return v.loopt; })) redenen.push('De week die nu loopt is meegeteld alsof je de rest doet zoals gepland. Loopt het anders, dan verandert dit voorstel nog.');
     var k = {}; if (minuten !== plan) k.minuten = minuten; if (rustig) k.rustig = true;
     var sessies = maakWeek(w, k), gewoon = sjabloonVan(w).length;
     if (sessies.length < gewoon) redenen.push('Er staan deze week ' + sessies.length + ' trainingen in plaats van ' + gewoon + ', zodat de trainingen die blijven een zinnige lengte houden.');
-    return { w: w, minuten: minuten, plan: plan, soort: soort, redenen: redenen, sessies: sessies };
+    return { w: w, minuten: minuten, plan: plan, soort: soort, redenen: redenen, sessies: sessies, teVeel: teVeel, rustig: rustig };
   }
 
   // ---------- verplaatsen controleren ----------
@@ -767,7 +799,7 @@
   function belasting(minuten, rpe) { return Math.round((minuten || 0) * (rpe || 0)); }
 
   return {
-    SEIZOEN: SEIZOEN, AANTAL_WEKEN: AANTAL_WEKEN, SPORT: SPORT, OEFENING: OEFENING, PLEKKEN: PLEKKEN, krachtVanWeek: krachtVanWeek, variantVan: variantVan, reeksVan: reeksVan, DAGEN: DAGEN, DAGKORT: DAGKORT, VERWACHT_RPE: VERWACHT_RPE,
+    SEIZOEN: SEIZOEN, AANTAL_WEKEN: AANTAL_WEKEN, SPORT: SPORT, OEFENING: OEFENING, PLEKKEN: PLEKKEN, krachtVanWeek: krachtVanWeek, krachtDuur: krachtDuur, variantVan: variantVan, reeksVan: reeksVan, DAGEN: DAGEN, DAGKORT: DAGKORT, VERWACHT_RPE: VERWACHT_RPE,
     naarDatum: naarDatum, naarIso: naarIso, plusDagen: plusDagen, dagenTussen: dagenTussen, dagVanWeek: dagVanWeek, maandag: maandag, datumKort: datumKort,
     weekNummer: weekNummer, weekStart: weekStart, faseVan: faseVan, isHerstelweek: isHerstelweek, duur: duur, r5: r5,
     bouwSessie: bouwSessie, maakWeek: maakWeek, planMinuten: planMinuten, weekTotaal: weekTotaal, plekInSchema: plekInSchema, uitleg: uitleg, uitlegPlek: uitlegPlek,

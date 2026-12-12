@@ -17,22 +17,26 @@
     Swim: 'zwem', OpenWaterSwim: 'zwem',
     WeightTraining: 'kracht', Workout: 'kracht', Crossfit: 'kracht', HighIntensityIntervalTraining: 'kracht', Pilates: 'kracht', Yoga: 'kracht'
   };
-  var MERK = '#stepone ';
+  var MERK = '#stepone ', KAPOT = '#stepone-beschadigd ';
 
   // ----- eigen aantekeningen in het opmerkingenveld van de dag -----
   // Wat zij invult over een training (gedaan, zwaarte) is haar eigen invoer en blijft dus altijd uit te lezen,
   // ook als het horloge-merk later minder gegevens doorgeeft.
   function leesOpmerking(tekst) {
-    var notitie = [], eigen = {};
+    var notitie = [], eigen = {}, bewaard = [];
     String(tekst || '').split('\n').forEach(function (regel) {
-      if (regel.indexOf(MERK) === 0) { try { eigen = JSON.parse(regel.slice(MERK.length)) || {}; } catch (e) { eigen = {}; } }
-      else notitie.push(regel);
+      if (regel.indexOf(MERK) === 0) {
+        // Is de regel beschadigd (afgekapt, of er is iets achter getypt), dan blijft hij als gewone tekst bewaard
+        // onder een andere naam, zodat een volgende opslag hem niet stilletjes wist.
+        try { eigen = JSON.parse(regel.slice(MERK.length)) || {}; } catch (e) { eigen = {}; bewaard.push(KAPOT + regel.slice(MERK.length)); }
+      } else if (regel.indexOf(KAPOT) === 0) { bewaard.push(regel);
+      } else notitie.push(regel);
     });
-    return { notitie: notitie.join('\n').trim(), eigen: eigen };
+    return { notitie: notitie.join('\n').trim(), eigen: eigen, bewaard: bewaard };
   }
-  function maakOpmerking(notitie, eigen) {
+  function maakOpmerking(notitie, eigen, bewaard) {
     var leeg = !eigen || !Object.keys(eigen).length;
-    return (notitie || '').trim() + (leeg ? '' : '\n' + MERK + JSON.stringify(eigen));
+    return [(notitie || '').trim()].concat(bewaard || [], leeg ? [] : [MERK + JSON.stringify(eigen)]).join('\n').replace(/^\n+/, '');
   }
 
   function vormActiviteit(a) {
@@ -43,17 +47,19 @@
       naam: a.name || '', kaal: kaal
     };
   }
+  function schaal(x) { return x >= 1 && x <= 4 ? Math.round(x) : null; } // de app kent alleen 1 (goed) tot en met 4 (slecht)
   function vormWelzijn(w) {
     var o = leesOpmerking(w.comments);
     return {
       datum: w.id, hrv: w.hrv || null, rustHr: w.restingHR || null, slaapUren: w.sleepSecs ? Math.round(w.sleepSecs / 360) / 10 : null,
-      vermoeidheid: w.fatigue || null, spierpijn: w.soreness || null, stemming: w.mood || null, motivatie: w.motivation || null, slaap: w.sleepQuality || null,
-      notitie: o.notitie, eigen: o.eigen
+      vermoeidheid: schaal(w.fatigue), spierpijn: schaal(w.soreness), stemming: schaal(w.mood), motivatie: schaal(w.motivation), slaap: schaal(w.sleepQuality),
+      notitie: o.notitie, eigen: o.eigen, bewaard: o.bewaard
     };
   }
   function vormAfspraak(e) {
-    var m = String(e.description || '').match(/\(Step One: ([a-z-]+)\)/);
-    return { afspraakId: e.id, naam: String(e.external_id || ''), datum: String(e.start_date_local || '').slice(0, 10),
+    var m = String(e.description || '').match(/\(Step One: ([a-z-]+)(?:, (so-w\d\d-[a-z0-9-]+))?\)/);
+    var kenmerk = String(e.external_id || '');
+    return { afspraakId: e.id, naam: kenmerk.indexOf('so-') === 0 ? kenmerk : (m && m[2]) || '', datum: String(e.start_date_local || '').slice(0, 10),
       minuten: Math.round((e.moving_time || 0) / 60), soort: m ? m[1] : null, titel: e.name || '' };
   }
   /* De tekst die bij de training in de agenda en op het horloge komt. */
@@ -64,7 +70,7 @@
     sessie.opbouw.forEach(function (o, i) { r.push((i + 1) + '. ' + o); });
     if (uitleg) { r.push(''); r.push('Waarom: ' + uitleg); }
     if (sessie.stappen.length) { r.push(''); r = r.concat(sessie.stappen); }
-    r.push(''); r.push('(Step One: ' + sessie.soort + ')');
+    r.push(''); r.push('(Step One: ' + sessie.soort + ', ' + sessie.id + ')');
     return r.join('\n');
   }
   function welzijnNaarApi(datum, v) {
@@ -74,7 +80,7 @@
     if (v.stemming) uit.mood = v.stemming;
     if (v.motivatie) uit.motivation = v.motivatie;
     if (v.slaap) uit.sleepQuality = v.slaap;
-    uit.comments = maakOpmerking(v.notitie, v.eigen);
+    uit.comments = maakOpmerking(v.notitie, v.eigen, v.bewaard);
     return uit;
   }
 
@@ -84,22 +90,23 @@
     var opties = { method: methode, headers: { Authorization: 'Basic ' + btoa('API_KEY:' + this.sleutel), Accept: 'application/json' } };
     if (inhoud !== undefined) { opties.headers['Content-Type'] = 'application/json'; opties.body = JSON.stringify(inhoud); }
     return fetch(API + pad, opties).then(function (r) {
-      if (r.status === 401 || r.status === 403) throw fout('sleutel', 'De sleutel klopt niet of is ingetrokken.');
-      if (r.status === 429) throw fout('druk', 'intervals.icu vraagt om even te wachten. Probeer het over een paar minuten opnieuw.');
-      if (!r.ok) throw fout('server', 'intervals.icu gaf een fout (' + r.status + ').');
+      if (r.status === 401) throw fout('sleutel', 'De sleutel klopt niet of is ingetrokken.', 401);
+      if (r.status === 403) throw fout('toegang', 'intervals.icu staat dit niet toe voor dit onderdeel.', 403);
+      if (r.status === 429) throw fout('druk', 'intervals.icu vraagt om even te wachten. Probeer het over een paar minuten opnieuw.', 429);
+      if (!r.ok) throw fout('server', 'intervals.icu gaf een fout (' + r.status + ').', r.status);
       return r.status === 204 ? null : r.text().then(function (t) { return t ? JSON.parse(t) : null; });
     }, function () { throw fout('verbinding', 'Geen verbinding met intervals.icu. Controleer je internet.'); });
   };
-  function fout(code, tekst) { var e = new Error(tekst); e.code = code; return e; }
+  function fout(code, tekst, status) { var e = new Error(tekst); e.code = code; e.status = status || 0; return e; }
 
   IntervalsBron.prototype.sporter = function () {
     return this.vraag('GET', '/athlete/0').then(function (a) { return { id: a.id, naam: a.firstname || String(a.name || '').split(' ')[0] || '' }; });
   };
   IntervalsBron.prototype.activiteiten = function (van, tot) {
-    return this.vraag('GET', '/athlete/0/activities?oldest=' + van + '&newest=' + tot + 'T23:59:59').then(function (l) { return (l || []).map(vormActiviteit); });
+    return this.vraag('GET', '/athlete/0/activities?oldest=' + van + '&newest=' + tot + 'T23:59:59&fields=id,start_date_local,type,moving_time,elapsed_time,icu_rpe,icu_training_load,name').then(function (l) { return (l || []).map(vormActiviteit); });
   };
   IntervalsBron.prototype.welzijn = function (van, tot) {
-    return this.vraag('GET', '/athlete/0/wellness?oldest=' + van + '&newest=' + tot).then(function (l) { return (l || []).map(vormWelzijn); });
+    return this.vraag('GET', '/athlete/0/wellness?oldest=' + van + '&newest=' + tot + '&fields=id,hrv,restingHR,sleepSecs,fatigue,soreness,mood,motivation,sleepQuality,comments').then(function (l) { return (l || []).map(vormWelzijn); });
   };
   IntervalsBron.prototype.schrijfWelzijn = function (datum, velden) {
     return this.vraag('PUT', '/athlete/0/wellness/' + datum, welzijnNaarApi(datum, velden));
@@ -116,7 +123,13 @@
     var klaar = afspraakId ? this.vraag('PUT', '/athlete/0/events/' + afspraakId, inhoud) : this.vraag('POST', '/athlete/0/events?upsertOnUid=false', inhoud);
     return klaar.then(vormAfspraak);
   };
-  IntervalsBron.prototype.wisTraining = function (afspraakId) { return this.vraag('DELETE', '/athlete/0/events/' + afspraakId); };
+  IntervalsBron.prototype.wisTraining = function (afspraakId) {
+    return this.vraag('DELETE', '/athlete/0/events/' + afspraakId).then(null, function (e) { if (e.status === 404) return null; throw e; });
+  };
+  /* Alleen de dag wijzigen. Naam en tekst blijven zoals ze zijn, dus ook wat ze er zelf bij heeft gezet. */
+  IntervalsBron.prototype.verplaatsTraining = function (afspraakId, datum) {
+    return this.vraag('PUT', '/athlete/0/events/' + afspraakId, { start_date_local: datum + 'T00:00:00' }).then(vormAfspraak);
+  };
   IntervalsBron.prototype.schrijfZwaarte = function (activiteitId, rpe) { return this.vraag('PUT', '/activity/' + activiteitId, { icu_rpe: rpe }); };
   IntervalsBron.prototype.vandaag = function () { return M.naarIso(new Date()); };
 
@@ -193,6 +206,11 @@
     if (!a) { a = { afspraakId: this.d.afNr++ }; lijst.push(a); }
     a.naam = sessie.id; a.datum = sessie.datum; a.minuten = sessie.minuten; a.soort = sessie.soort; a.titel = sessie.titel;
     this.bewaar(); return klaar(JSON.parse(JSON.stringify(a)));
+  };
+  VoorbeeldBron.prototype.verplaatsTraining = function (afspraakId, datum) {
+    var a = null; this.d.agenda.forEach(function (x) { if (x.afspraakId === afspraakId) a = x; });
+    if (!a) return Promise.reject(fout('server', 'Deze training bestaat niet meer.', 404));
+    a.datum = datum; this.bewaar(); return klaar(JSON.parse(JSON.stringify(a)));
   };
   VoorbeeldBron.prototype.wisTraining = function (afspraakId) { this.d.agenda = this.d.agenda.filter(function (x) { return x.afspraakId !== afspraakId; }); this.bewaar(); return klaar(null); };
   VoorbeeldBron.prototype.schrijfZwaarte = function (id, rpe) { this.d.activiteiten.forEach(function (a) { if (a.id === id) a.rpe = rpe; }); this.bewaar(); return klaar(null); };

@@ -88,9 +88,17 @@ test('beoordelen: alles goed geeft geen voorstel', function () {
   var b = M.beoordeelDag(dagInvoer(GOED));
   is(b.niveau, 0); is(b.wijzigingen.length, 0); is(b.kleur, 'goed');
 });
-test('beoordelen: moe maakt de stevige training rustig, even lang', function () {
+test('beoordelen: een keer moe is opletten, twee dagen op rij maakt de stevige training rustig', function () {
   var b = M.beoordeelDag(dagInvoer(met({ vermoeidheid: 3 })));
-  is(b.niveau, 1); is(b.wijzigingen.length, 1); is(b.wijzigingen[0].soort, 'rustig'); is(b.wijzigingen[0].minuten, b.wijzigingen[0].minuten);
+  is(b.niveau, 1); is(b.wijzigingen.length, 0); is(b.kop, 'Vandaag goed opletten'); waar(b.advies.some(function (a) { return /Begin rustig/.test(a); }), b.advies.join(' '));
+  var i = dagInvoer(met({ vermoeidheid: 3 }), { checkinGisteren: met({ vermoeidheid: 3 }) }), c = M.beoordeelDag(i);
+  is(c.niveau, 1); is(c.wijzigingen.length, 1); is(c.wijzigingen[0].soort, 'rustig'); is(c.wijzigingen[0].minuten, i.sessies[0].minuten);
+});
+test('beoordelen: pijn geeft nooit groen licht en maakt ook de fietstraining rustiger', function () {
+  var b = M.beoordeelDag(dagInvoer(met({ pijn: 2 })));
+  is(b.niveau, 2); is(b.kleur, 'stop'); waar(b.kop !== 'Je kunt trainen zoals gepland'); is(b.wijzigingen.length, 1); is(b.wijzigingen[0].soort, 'rustig');
+  var licht = M.beoordeelDag(dagInvoer(met({ pijn: 1 })));
+  is(licht.niveau, 1); is(licht.wijzigingen.length, 1); is(licht.wijzigingen[0].minuten, dagInvoer(GOED).sessies[0].minuten);
 });
 test('beoordelen: moe en spierpijn maakt rustig en korter', function () {
   var i = dagInvoer(met({ vermoeidheid: 3, spierpijn: 3 })), b = M.beoordeelDag(i);
@@ -139,7 +147,7 @@ test('volgende week: weinig gedaan betekent herhalen', function () {
 });
 test('volgende week: vaak moe geeft een lichtere week', function () {
   var v = M.stelWeekVoor({ w: 6, vorige: [{ w: 5, gepland: 390, gedaan: 390 }], vermoeidheid7: 3.2 });
-  is(v.soort, 'herstel'); is(v.minuten, 315);
+  is(v.soort, 'herstel'); is(v.minuten, M.r5(M.planMinuten(6) * 0.75));
 });
 test('volgende week: afbouw volgt altijd het plan', function () {
   is(M.stelWeekVoor({ w: 29, vorige: [{ w: 28, gepland: 600, gedaan: 100 }] }).minuten, 390);
@@ -236,6 +244,50 @@ test('een verlaagde week telt op tot wat het voorstel zegt, met minder traininge
   });
   var v = M.stelWeekVoor({ w: 11, vorige: [{ w: 8, gepland: 305, gedaan: 300 }, { w: 9, gepland: 415, gedaan: 0 }, { w: 10, gepland: 465, gedaan: 0 }] });
   waar(v.redenen.some(function (r) { return /trainingen in plaats van/.test(r); }), v.redenen.join(' '));
+});
+
+test('te veel trainen wordt opgemerkt', function () {
+  var v = M.stelWeekVoor({ w: 7, vorige: [{ w: 5, gepland: 395, gedaan: 500 }, { w: 6, gepland: 420, gedaan: 520 }] });
+  is(v.teVeel, true); is(v.minuten, v.plan); waar(v.redenen.some(function (r) { return /meer dan gepland/.test(r); }), v.redenen.join(' '));
+  is(M.stelWeekVoor({ w: 7, vorige: [{ w: 5, gepland: 395, gedaan: 400 }, { w: 6, gepland: 420, gedaan: 520 }] }).teVeel, false, 'een week telt nog niet');
+});
+
+test('duur van de krachttraining volgt uit de oefeningen', function () {
+  for (var w = 1; w <= 29; w++) M.maakWeek(w).forEach(function (s) {
+    if (s.sport !== 'kracht') return;
+    is(s.minuten, M.krachtDuur(w, s.kracht), 'week ' + w + ' ' + s.sleutel);
+    waar(s.minuten >= 15 && s.minuten <= 55, 'week ' + w + ' ' + s.sleutel + ': ' + s.minuten + ' min');
+  });
+  waar(M.krachtDuur(11, 'a') >= 45, 'zware weken duren langer: ' + M.krachtDuur(11, 'a')); waar(M.krachtDuur(12, 'a') < M.krachtDuur(11, 'a'), 'herstelweek korter');
+});
+
+test('een heel korte loop krijgt geen stap van 0 minuten', function () {
+  var s = M.bouwSessie('loop-di', 1, { minuten: 15 });
+  is(s.soort, 'versnelling'); is(s.stappen.length, 1); waar(!/ 0m /.test(s.stappen.join(' ')) && !/^0 min/.test(s.opbouw[0]), s.opbouw.join(' | '));
+  for (var m = 15; m <= 60; m += 5) ['loop-di', 'fiets-do'].forEach(function (k) { [1, 10, 18].forEach(function (w) {
+    var x = M.bouwSessie(k, w, { minuten: m }); x.stappen.forEach(function (r) { var d = r.match(/ (\d+)m /); waar(d && +d[1] > 0, 'week ' + w + ' ' + k + ' ' + m + ' min: ' + r); });
+  }); });
+});
+
+var B = require('../bron.js');
+test('haar invoer: een beschadigde regel blijft bewaard en nieuwe invoer komt erbij', function () {
+  var o = B.leesOpmerking('mijn notitie\n#stepone {"l":{"so-w01-loop-di":["g",4]},"p":1');
+  is(o.notitie, 'mijn notitie'); is(Object.keys(o.eigen).length, 0); is(o.bewaard.length, 1);
+  var terug = B.maakOpmerking(o.notitie, { z: 1 }, o.bewaard), weer = B.leesOpmerking(terug);
+  is(weer.notitie, 'mijn notitie'); is(weer.eigen.z, 1); is(weer.bewaard.length, 1); waar(weer.bewaard[0].indexOf('so-w01-loop-di') > 0, weer.bewaard[0]);
+  is(B.maakOpmerking('', {}, []), ''); is(B.leesOpmerking(B.maakOpmerking('', { a: 1 })).eigen.a, 1);
+});
+test('een training is ook te herkennen aan de tekst, zonder eigen kenmerk van intervals.icu', function () {
+  var s = M.bouwSessie('loop-di', 3), tekst = B.beschrijving(s, 'omdat');
+  var a = B.vormAfspraak({ id: 7, description: tekst, start_date_local: '2026-12-29T00:00:00', moving_time: 1800 });
+  is(a.naam, 'so-w03-loop-di'); is(a.soort, 'versnelling'); is(a.minuten, 30);
+  is(B.vormAfspraak({ id: 8, external_id: 'so-w03-zwem-wo', description: '' }).naam, 'so-w03-zwem-wo');
+  is(B.vormAfspraak({ id: 9, description: 'iets van haarzelf' }).naam, '');
+  is(B.vormWelzijn({ id: '2026-12-30', fatigue: 7, soreness: 2 }).vermoeidheid, null, 'een waarde buiten 1-4 telt niet');
+});
+test('de week die loopt telt mee in het voorstel', function () {
+  var v = M.stelWeekVoor({ w: 6, vorige: [{ w: 4, gepland: 270, gedaan: 270 }, { w: 5, gepland: 395, gedaan: 380, loopt: true }] });
+  is(v.minuten, v.plan); waar(v.redenen.some(function (r) { return /die nu loopt/.test(r); }), v.redenen.join(' '));
 });
 
 console.log(goed + ' goed, ' + fout + ' fout');
