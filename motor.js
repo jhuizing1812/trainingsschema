@@ -99,7 +99,17 @@
     'Naar buiten draaien met band': ['De kleine spieren die je schouder bij het zwemmen op zijn plek houden', 'Elleboog tegen je zij, onderarm rustig naar buiten draaien.', 'schouder', 'per arm', 'elastiek'],
     'Band uit elkaar trekken': ['Bovenrug en achterkant van je schouders', 'Band op schouderhoogte voor je, armen gestrekt. Trek hem uit elkaar tot hij je borst raakt.', 'schouder', '', 'elastiek'],
     'Y heffen': ['De spieren rond je schouderbladen', 'Lig op je buik, armen schuin naar voren. Til ze op met je duimen omhoog, zonder je rug hol te trekken.', 'schouder', '', '']
-    ,'Brug met band': ['Billen en de buitenkant van je heup', 'Band net boven je knieën, voeten op heupbreedte. Duw je heup omhoog en druk je knieën licht naar buiten.', 'bij', '', 'elastiek'],
+    ,'Kopenhagen-plank': ['De binnenkant van je bovenbeen en de zijkant van je romp', 'Zijplank met je bovenste been op een bank. Til je heup op tot je lichaam recht is en houd vast.', 'houd', 'per kant', 'bank'],
+    'Monsterloop met band': ['De buitenkant van je heup, bij elke stap', 'Band om je enkels, knieën licht gebogen. Stap om en om schuin naar voren en houd de band op spanning.', 'bij', 'per kant', 'elastiek'],
+    'Squat met band om de knieën': ['Leert je knieën recht boven je voeten te houden', 'Band net boven je knieën. Zak in een squat en druk je knieën licht naar buiten tegen de band.', 'hoofd', '', 'elastiek'],
+    'Leg press op één been': ['Zware beenkracht per been, zoals je ook trapt en afzet', 'Eén voet midden op de plaat, de andere op de grond. Laat rustig komen en duw uit.', 'hoofd', 'per been', 'apparaat'],
+    'Afstap van een trede': ['Controle over je knie bij het landen, zoals bij elke loopstap', 'Sta op één been op een trede. Zak langzaam tot je andere hiel de grond aantikt en kom terug.', 'bij', 'per been', 'traptrede of bank'],
+    'Benen heffen liggend': ['Onderbuik en de spieren die je been optillen', 'Op je rug, onderrug tegen de mat. Laat je gestrekte benen langzaam zakken tot net boven de grond en til ze weer op.', 'kant', '', ''],
+    'Superman': ['Onderrug en billen', 'Op je buik, armen naar voren. Til armen en benen tegelijk een stukje op en houd kort vast.', 'kant', '', ''],
+    'Optrekken': ['De trekkracht van je zwemslag, met je eigen gewicht', 'Hang aan de stang en trek je kin erboven. Lukt dat nog niet, zet dan een voet in een elastiek dat aan de stang hangt.', 'bij', '', 'optrekstang'],
+    'Face pull': ['De achterkant van je schouders en de spieren rond je schouderbladen', 'Kabel of band op gezichtshoogte. Trek je handen naast je oren, ellebogen hoog en wijd.', 'schouder', '', 'kabel of elastiek'],
+    'Schelp': ['De spier aan de buitenkant van je heup, die je bekken recht houdt bij het lopen', 'Op je zij, knieën gebogen, voeten op elkaar. Draai je bovenste knie open zonder je bekken mee te laten rollen.', 'bij', 'per kant', ''],
+    'Brug met band': ['Billen en de buitenkant van je heup', 'Band net boven je knieën, voeten op heupbreedte. Duw je heup omhoog en druk je knieën licht naar buiten.', 'bij', '', 'elastiek'],
     'Hamstringcurl op een handdoek': ['Hamstrings, die bij het lopen je onderbeen afremmen', 'Op je rug, hielen op een handdoek op een gladde vloer. Til je heup op, schuif je hielen langzaam uit en trek ze weer in.', 'bij', '', 'handdoek en gladde vloer'],
     'Muurzit': ['Beenkracht zonder beweging, voor weken waarin je benen al veel te verwerken hebben', 'Rug tegen de muur, zak tot je dijen horizontaal zijn en houd vast.', 'houd', '', 'muur'],
     'Lat pulldown met band': ['De trekfase van je zwemslag, ook thuis te doen', 'Band hoog vast, bijvoorbeeld boven een deur. Kniel eronder en trek je handen naar je schouders, ellebogen omlaag.', 'bij', '', 'elastiek'],
@@ -117,20 +127,21 @@
   var PLEKKEN = {
     a: [
       { plek: 'Sprong', fasen: ['basis2', 'opbouw', 'piek'], start: 9, oef: ['Enkelsprongen', 'Squatsprong', 'Sprong op een verhoging'] },
-      { plek: 'Kniebuiging', oef: ['Goblet squat', 'Squat met stang', 'Leg press', 'Muurzit'], perFase: { basis1: 0, basis2: 1, opbouw: 2, piek: 2, afbouw: 3 } },
+      { plek: 'Kniebuiging', oef: ['Goblet squat', 'Squat met stang', 'Leg press', 'Muurzit', 'Squat met band om de knieën', 'Leg press op één been'],
+        perFase: { basis1: [0, 4], basis2: 1, opbouw: [2, 5], piek: 2, afbouw: 3 } },
       { plek: 'Heupscharnier', fasen: ['basis1', 'basis2', 'opbouw'], oef: ['Roemeense deadlift', 'Deadlift op één been'], perFase: { basis1: 0, basis2: 0, opbouw: 1 } },
-      { plek: 'Eén been', fasen: ['basis1', 'basis2'], oef: ['Split squat', 'Opstap', 'Uitvalspas achteruit', 'Bulgaarse split squat'] },
+      { plek: 'Eén been', fasen: ['basis1', 'basis2'], oef: ['Split squat', 'Opstap', 'Afstap van een trede', 'Uitvalspas achteruit', 'Bulgaarse split squat'] },
       { plek: 'Kuit', oef: ['Kuitheffen op één been', 'Kuitheffen zittend'] },
-      { plek: 'Romp', oef: ['Plank', 'Zijplank', 'Bird dog', 'Bergbeklimmer'] },
-      { plek: 'Heup', fasen: ['basis1', 'basis2', 'opbouw'], oef: ['Zijwaarts been heffen', 'Zijwaarts lopen met band', 'Been naar achteren met band', 'Knie heffen met band'] }
+      { plek: 'Romp', oef: ['Plank', 'Zijplank', 'Bird dog', 'Bergbeklimmer', 'Superman'] },
+      { plek: 'Heup', fasen: ['basis1', 'basis2', 'opbouw'], oef: ['Zijwaarts been heffen', 'Zijwaarts lopen met band', 'Knie heffen met band', 'Schelp', 'Monsterloop met band', 'Kopenhagen-plank'] }
     ],
     b: [
-      { plek: 'Trekken', oef: ['Lat pulldown', 'Pulldown met gestrekte armen', 'Zwemtrek met band', 'Lat pulldown met band'] },
+      { plek: 'Trekken', oef: ['Lat pulldown', 'Pulldown met gestrekte armen', 'Zwemtrek met band', 'Lat pulldown met band', 'Optrekken'] },
       { plek: 'Roeien', fasen: ['basis1', 'basis2'], oef: ['Roeien met dumbbell', 'Zittend roeien', 'Roeien met band'] },
       { plek: 'Duwen', fasen: ['basis1', 'basis2'], oef: ['Push-up', 'Drukken boven je hoofd', 'Borstpers met band'] },
-      { plek: 'Bil', fasen: ['basis1', 'basis2'], oef: ['Hip thrust', 'Brug op één been', 'Brug met band', 'Hamstringcurl op een handdoek'] },
-      { plek: 'Romp', oef: ['Pallof press', 'Dead bug', 'Holle houding'] },
-      { plek: 'Schouder', oef: ['Naar buiten draaien met band', 'Band uit elkaar trekken', 'Y heffen'] }
+      { plek: 'Bil', fasen: ['basis1', 'basis2'], oef: ['Hip thrust', 'Brug op één been', 'Brug met band', 'Hamstringcurl op een handdoek', 'Been naar achteren met band'] },
+      { plek: 'Romp', oef: ['Pallof press', 'Dead bug', 'Holle houding', 'Benen heffen liggend'] },
+      { plek: 'Schouder', oef: ['Naar buiten draaien met band', 'Band uit elkaar trekken', 'Y heffen', 'Face pull'] }
     ]
   };
   var REEKS = {
@@ -147,16 +158,24 @@
   }
   /* Welke variant deze week op een plek staat. */
   function variantVan(plek, w) {
-    var fase = faseVan(w).id;
-    if (plek.perFase) return plek.oef[plek.perFase[fase] != null ? plek.perFase[fase] : 0];
-    return plek.oef[Math.floor(Math.max(0, w - (plek.start || 1)) / 4) % plek.oef.length];
+    var fase = faseVan(w).id, blok4 = Math.floor(Math.max(0, w - (plek.start || 1)) / 4);
+    if (plek.perFase) {
+      var v = plek.perFase[fase] != null ? plek.perFase[fase] : 0;
+      return plek.oef[Array.isArray(v) ? v[blok4 % v.length] : v];
+    }
+    return plek.oef[blok4 % plek.oef.length];
   }
-  /* De oefeningen van Kracht A of B in week w: [{plek, naam, reeks, hoe, voor, nieuw}] */
-  function krachtVanWeek(w, welke) {
+  /* De oefeningen van Kracht A of B in week w: [{plek, naam, reeks, hoe, voor, nodig, nieuw, gekozen, varianten}]
+     keuzes = {plek: naam} voor plekken waar ze zelf een andere variant koos. */
+  function krachtVanWeek(w, welke, keuzes) {
     var fase = faseVan(w).id, herstel = isHerstelweek(w);
+    keuzes = keuzes || {};
     return PLEKKEN[welke].filter(function (p) { return !p.fasen || p.fasen.indexOf(fase) >= 0; }).map(function (p) {
-      var naam = variantVan(p, w), vorige = w > 1 && (!p.fasen || p.fasen.indexOf(faseVan(w - 1).id) >= 0) ? variantVan(p, w - 1) : null;
-      return { plek: p.plek, naam: naam, reeks: reeksVan(naam, fase, herstel), hoe: OEFENING[naam][1], voor: OEFENING[naam][0], nodig: OEFENING[naam][4], nieuw: vorige !== naam };
+      var eigen = keuzes[p.plek] && p.oef.indexOf(keuzes[p.plek]) >= 0 ? keuzes[p.plek] : null;
+      var standaard = variantVan(p, w), naam = eigen || standaard;
+      var vorige = w > 1 && (!p.fasen || p.fasen.indexOf(faseVan(w - 1).id) >= 0) ? variantVan(p, w - 1) : null;
+      return { plek: p.plek, naam: naam, reeks: reeksVan(naam, fase, herstel), hoe: OEFENING[naam][1], voor: OEFENING[naam][0], nodig: OEFENING[naam][4],
+        nieuw: !eigen && vorige !== naam, gekozen: !!eigen && eigen !== standaard, varianten: p.oef };
     });
   }
 
@@ -265,27 +284,27 @@
       }
     },
     kracht: {
-      benen: function (m, fase, herstel, w) {
+      benen: function (m, fase, herstel, w, keuzes) {
         var zwaar = fase === 'basis2', onderhoud = fase === 'opbouw' || fase === 'piek' || fase === 'afbouw';
         return { titel: 'Kracht A: benen en romp', zwaarte: zwaar ? 'Zwaar' : 'Middel', gevoel: 'Twee of drie herhalingen over',
           doel: zwaar ? 'Sterker worden: dit geeft de winst bij lopen en fietsen' : onderhoud ? 'Vasthouden wat je hebt opgebouwd' : 'De oefeningen goed leren uitvoeren',
           moment: 'Minstens 6 uur na het lopen', stevigMin: 0, kracht: 'a',
-          opbouw: ['Warm worden: 5 min rustig fietsen of roeien, daarna van de eerste oefening een lichte serie'].concat(krachtRegels(w, 'a')), stappen: [] };
+          opbouw: ['Warm worden: 5 min rustig fietsen of roeien, daarna van de eerste oefening een lichte serie'].concat(krachtRegels(w, 'a', keuzes)), stappen: [] };
       },
       'benen-licht': function (m, fase, herstel, w) {
         return { titel: 'Kracht A, lichte versie', zwaarte: 'Licht', gevoel: 'Makkelijk, je houdt veel over', doel: 'In beweging blijven zonder je benen te belasten',
           moment: 'Wanneer het uitkomt', stevigMin: 0, kracht: 'a', licht: true,
           opbouw: ['Warm worden: 5 min rustig fietsen of roeien', 'De oefeningen van deze week zonder de sprongen, 1 of 2 series met de helft van het gewicht'], stappen: [] };
       },
-      boven: function (m, fase, herstel, w) {
+      boven: function (m, fase, herstel, w, keuzes) {
         var kort = fase === 'opbouw' || fase === 'piek' || fase === 'afbouw';
         return { titel: kort ? 'Romp en schouders' : 'Kracht B: bovenlichaam, heupen en romp', zwaarte: 'Middel', gevoel: 'Twee of drie herhalingen over',
           doel: 'Sterke schouders voor het zwemmen, stabiele romp', moment: 'Na de duurtraining, of los ervan', stevigMin: 0, kracht: 'b',
-          opbouw: ['5 min warm worden'].concat(krachtRegels(w, 'b')), stappen: [] };
+          opbouw: ['5 min warm worden'].concat(krachtRegels(w, 'b', keuzes)), stappen: [] };
       }
     }
   };
-  function krachtRegels(w, welke) { return krachtVanWeek(w, welke).map(function (o) { return o.naam + ', ' + o.reeks; }); }
+  function krachtRegels(w, welke, keuzes) { return krachtVanWeek(w, welke, (keuzes || {})[welke]).map(function (o) { return o.naam + ', ' + o.reeks; }); }
 
   // ---------- weeksjablonen: welke training op welke dag, per fase ----------
   // basis = minuten in een gewone week van die fase; min/max = grenzen bij meeschalen; vast = schaalt niet mee
@@ -368,7 +387,7 @@
     var soort = keuzes.soort || def.soort;
     var minuten = keuzes.minuten != null ? keuzes.minuten : (def.minuten != null ? def.minuten : def.basis);
     var bouwer = (BOUW[def.sport] || {})[soort] || (BOUW[def.sport] || {})[def.soort];
-    var b = bouwer(minuten, fase, herstel, w);
+    var b = bouwer(minuten, fase, herstel, w, keuzes.kracht);
     return {
       id: id, sleutel: sleutel, week: w, datum: datum, sport: def.sport, soort: soort, minuten: minuten,
       titel: b.titel, zwaarte: b.zwaarte, gevoel: b.gevoel, doel: b.doel, moment: b.moment || '', opbouw: b.opbouw, stappen: b.stappen || [],

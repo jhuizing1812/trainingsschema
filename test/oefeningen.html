@@ -12,7 +12,7 @@ Oefening.namen.forEach(function (n, i) {
   if (deel.length && deel.indexOf(String(i)) < 0) return;
   var vak = document.createElement('div'); vak.className = 'vak'; var b = document.createElement('b'); b.textContent = i + ' ' + n; vak.appendChild(b);
   var rij = document.createElement('div'); rij.className = 'rij';
-  (['Dead bug','Bird dog','Sprong op een verhoging','Zijwaarts lopen met band'].indexOf(n) >= 0 ? [0.25, 0.5, 0.75] : [0, 0.5, 1]).forEach(function (t) { rij.appendChild(Oefening.stilstaand(n, t)); });
+  (['Dead bug','Bird dog','Sprong op een verhoging','Zijwaarts lopen met band','Monsterloop met band'].indexOf(n) >= 0 ? [0.25, 0.5, 0.75] : [0, 0.5, 1]).forEach(function (t) { rij.appendChild(Oefening.stilstaand(n, t)); });
   vak.appendChild(rij); document.getElementById('vel').appendChild(vak);
 });
 </script></body></html>

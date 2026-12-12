@@ -171,6 +171,12 @@ test('kracht: elke week een lijst, wisselen per vier weken en per fase', functio
   is(naam(1, 'a', 'Eén been').naam, 'Split squat'); is(naam(4, 'a', 'Eén been').naam, 'Split squat'); is(naam(5, 'a', 'Eén been').naam, 'Opstap');
   is(naam(5, 'a', 'Eén been').nieuw, true); is(naam(6, 'a', 'Eén been').nieuw, false);
   is(naam(1, 'a', 'Kuit').reeks, '2 × 10-12 per been'); is(M.reeksVan('Zijplank', 'basis1', false), '2 × 25 s per kant'); is(naam(5, 'a', 'Heup').naam, 'Zijwaarts lopen met band'); is(naam(5, 'a', 'Heup').nodig, 'elastiek');
+  is(naam(5, 'a', 'Kniebuiging').naam, 'Squat met band om de knieën'); is(naam(21, 'a', 'Kniebuiging').naam, 'Leg press op één been'); is(naam(29, 'a', 'Kniebuiging').naam, 'Muurzit');
+  var zelf = M.krachtVanWeek(1, 'a', { 'Eén been': 'Bulgaarse split squat', 'Kuit': 'bestaat niet' });
+  is(zelf.filter(function (o) { return o.plek === 'Eén been'; })[0].naam, 'Bulgaarse split squat'); is(zelf.filter(function (o) { return o.plek === 'Eén been'; })[0].gekozen, true);
+  is(zelf.filter(function (o) { return o.plek === 'Kuit'; })[0].naam, 'Kuitheffen op één been', 'een onbekende keuze telt niet');
+  var metKeuze = M.bouwSessie('kracht-a', 1, { kracht: { a: { 'Eén been': 'Opstap' } } });
+  waar(/Opstap, 2 × 10-12 per been/.test(metKeuze.opbouw.join('|')), metKeuze.opbouw.join('|'));
   var alle = {}; ['a', 'b'].forEach(function (k) { M.PLEKKEN[k].forEach(function (p) { p.oef.forEach(function (n) { waar(M.OEFENING[n], 'plek verwijst naar onbekende oefening ' + n); alle[n] = 1; }); }); });
   is(Object.keys(alle).length, Object.keys(M.OEFENING).length, 'elke oefening staat op een plek');
   var s = M.maakWeek(9).filter(function (x) { return x.sleutel === 'kracht-a'; })[0];

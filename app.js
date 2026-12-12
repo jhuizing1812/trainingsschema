@@ -95,13 +95,24 @@
     return S.wel[datum] || (S.wel[datum] = { datum: datum, hrv: null, rustHr: null, slaapUren: null, vermoeidheid: null, spierpijn: null, stemming: null, motivatie: null, slaap: null, notitie: '', eigen: {} });
   }
   function huidigeWeek() { return M.weekNummer(S.vandaag); }
+  /* Welke varianten ze zelf koos voor de krachttrainingen van week w: {a: {plek: naam}, b: {...}}. Staat bij de maandag van die week. */
+  function keuzesVan(w) { var d = S.wel[M.weekStart(w)]; return (d && d.eigen && d.eigen.k) || {}; }
+  function zetKeuze(w, welke, plek, naam) {
+    var ma = M.weekStart(w), d = dagVan(ma), p = M.PLEKKEN[welke].filter(function (x) { return x.plek === plek; })[0];
+    d.eigen.k = d.eigen.k || {}; d.eigen.k[welke] = d.eigen.k[welke] || {};
+    if (naam === M.variantVan(p, w)) delete d.eigen.k[welke][plek]; else d.eigen.k[welke][plek] = naam;
+    return bewaarDag(ma).then(function () {
+      var week = sessiesVanWeek(w), s = week.filter(function (x) { return x.kracht === welke && !x.licht; })[0];
+      return s && s.afspraakId ? schrijfSessie(s, week) : null; // de tekst in de agenda en op het horloge gaat mee
+    }).then(function () { bericht(naam + ' staat erin voor deze week'); teken(); });
+  }
   function sessiesVanWeek(w) {
     var volgorde = {}; M.maakWeek(w).forEach(function (s, i) { volgorde[s.sleutel] = i; });
     var uit = [];
     S.agenda.forEach(function (a) {
       var m = a.naam.match(/^so-w(\d+)-(.+)$/);
       if (!m || +m[1] !== w) return;
-      var s = M.bouwSessie(m[2], w, { datum: a.datum, minuten: a.minuten || undefined, soort: a.soort || undefined });
+      var s = M.bouwSessie(m[2], w, { datum: a.datum, minuten: a.minuten || undefined, soort: a.soort || undefined, kracht: keuzesVan(w) });
       if (s) { s.afspraakId = a.afspraakId; uit.push(s); }
     });
     uit.sort(function (a, b) { return a.datum < b.datum ? -1 : a.datum > b.datum ? 1 : (volgorde[a.sleutel] || 0) - (volgorde[b.sleutel] || 0); });
@@ -642,33 +653,44 @@
   }
 
   // ---------- Kracht ----------
-  function oefenKaart(naam, reeks, pil) {
+  function oefenKaart(naam, reeks, pil, kies) {
     var o = M.OEFENING[naam], beeld = window.Oefening ? window.Oefening.maak(naam) : null;
     return h('article', { class: 'oefening' }, [beeld,
-      h('div', { class: 'tekst' }, [h('h3', null, naam), h('p', { class: 'reeks' }, [reeks, pil ? h('span', { class: 'pil geel' }, pil) : null]), h('p', null, o[1]), h('p', { class: 'voor' }, 'Goed voor: ' + o[0].charAt(0).toLowerCase() + o[0].slice(1)), h('p', { class: 'nodig' }, o[4] ? 'Nodig: ' + o[4] : 'Zonder materiaal')])]);
+      h('div', { class: 'tekst' }, [h('h3', null, naam), h('p', { class: 'reeks' }, [reeks, pil ? h('span', { class: 'pil geel' }, pil) : null]), h('p', null, o[1]),
+        h('p', { class: 'voor' }, 'Goed voor: ' + o[0].charAt(0).toLowerCase() + o[0].slice(1)), h('p', { class: 'nodig' }, o[4] ? 'Nodig: ' + o[4] : 'Zonder materiaal'),
+        kies ? h('button', { type: 'button', class: 'tekstknop', 'aria-label': 'Kies ' + naam + ' voor deze week', onclick: function (ev) { doe(ev.currentTarget, kies).catch(function () {}); } }, 'Kies voor deze week') : null])]);
   }
   function tekenKracht() {
-    var hok = $('kracht-lijst'), w = Math.min(30, Math.max(1, M.weekNummer(S.vandaag || M.naarIso(new Date())))), fase = M.faseVan(w).id;
-    if (hok.getAttribute('data-week') === String(w)) return;
-    hok.setAttribute('data-week', w); hok.textContent = '';
+    var hok = $('kracht-lijst'), echt = S.geladen && huidigeWeek() >= 1 && huidigeWeek() <= 30;
+    var w = Math.min(30, Math.max(1, M.weekNummer(S.vandaag || M.naarIso(new Date())))), fase = M.faseVan(w).id, keuzes = echt ? keuzesVan(w) : {};
+    var merk = w + '|' + echt + '|' + JSON.stringify(keuzes);
+    if (hok.getAttribute('data-stand') === merk) return;
+    hok.setAttribute('data-stand', merk); hok.textContent = '';
     [['a', 'Kracht A · benen en romp'], ['b', 'Kracht B · bovenlichaam, heupen en romp']].forEach(function (p) {
-      var deze = {}; M.krachtVanWeek(w, p[0]).forEach(function (o) { deze[o.naam] = o; });
+      var deze = {}; M.krachtVanWeek(w, p[0], keuzes[p[0]]).forEach(function (o) { deze[o.naam] = o; });
       hok.appendChild(h('h2', null, p[1]));
       M.PLEKKEN[p[0]].forEach(function (plek) {
-        hok.appendChild(h('h3', { class: 'plekkop' }, [plek.plek, h('small', null, plek.oef.length + ' varianten' + (plek.fasen && plek.fasen.indexOf(fase) < 0 ? ' · niet in deze fase' : ''))]));
+        var actief = !plek.fasen || plek.fasen.indexOf(fase) >= 0;
+        hok.appendChild(h('h3', { class: 'plekkop' }, [plek.plek, h('small', null, plek.oef.length + ' varianten' + (actief ? '' : ' · niet in deze fase'))]));
         hok.appendChild(h('div', { class: 'oefeningen' }, plek.oef.map(function (naam) {
-          return oefenKaart(naam, deze[naam] ? deze[naam].reeks : M.reeksVan(naam, fase, false), deze[naam] ? 'Deze week' : '');
+          var d = deze[naam];
+          return oefenKaart(naam, d ? d.reeks : M.reeksVan(naam, fase, false), d ? (d.gekozen ? 'Deze week, zelf gekozen' : 'Deze week') : '',
+            !d && actief && echt ? function () { return zetKeuze(w, p[0], plek.plek, naam); } : null);
         })));
       });
     });
   }
   /* De oefeningen van een krachttraining, klein, in de kaart van die training. */
   function oefeningenVan(s) {
-    var lijst = M.krachtVanWeek(s.week, s.kracht).filter(function (o) { return !(s.licht && o.plek === 'Sprong'); });
+    var lijst = M.krachtVanWeek(s.week, s.kracht, keuzesVan(s.week)[s.kracht]).filter(function (o) { return !(s.licht && o.plek === 'Sprong'); });
+    var magKiezen = !s.licht && s.week <= huidigeWeek() && s.datum >= S.vandaag;
     return h('div', { class: 'oefeningen rij' }, lijst.map(function (o) {
-      var beeld = window.Oefening ? window.Oefening.maak(o.naam) : null;
+      var beeld = window.Oefening ? window.Oefening.maak(o.naam) : null, volgende = o.varianten[(o.varianten.indexOf(o.naam) + 1) % o.varianten.length];
       return h('article', { class: 'oefening' }, [beeld, h('div', { class: 'tekst' }, [
-        h('h3', null, o.naam), h('p', { class: 'reeks' }, [s.licht ? '1-2 series, half gewicht' : o.reeks, o.nieuw ? h('span', { class: 'pil geel' }, 'Nieuw') : null]), h('p', null, o.hoe)])]);
+        h('h3', null, o.naam), h('p', { class: 'reeks' }, [s.licht ? '1-2 series, half gewicht' : o.reeks, o.gekozen ? h('span', { class: 'pil geel' }, 'Zelf gekozen') : o.nieuw ? h('span', { class: 'pil geel' }, 'Nieuw') : null]),
+        h('p', null, o.hoe), o.nodig ? h('p', { class: 'nodig' }, 'Nodig: ' + o.nodig) : null,
+        magKiezen && o.varianten.length > 1 ? h('button', { type: 'button', class: 'tekstknop', 'aria-label': 'Wissel ' + o.naam + ' voor ' + volgende,
+          onclick: function (ev) { doe(ev.currentTarget, function () { return zetKeuze(s.week, s.kracht, o.plek, volgende); }).catch(function () {}); } }, 'Andere variant') : null])]);
     }));
   }
 
