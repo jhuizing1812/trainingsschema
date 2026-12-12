@@ -65,40 +65,49 @@
   var VERWACHT_RPE = { rustig: 3, versnelling: 4, stevig: 6, lang: 4, koppel: 5, techniek: 3, duur: 4, vast: 5, benen: 5, 'benen-licht': 4, boven: 4, wedstrijd: 8 };
 
   // ---------- krachtoefeningen ----------
-  // naam: [goed voor, hoe je het doet, soort, per wat]. De animatie staat onder dezelfde naam in oefening.js.
+  // naam: [goed voor, hoe je het doet, soort, per wat, wat je nodig hebt]. De animatie staat onder dezelfde naam in oefening.js.
   // soort bepaalt het aantal series en herhalingen: hoofd = grote beenoefening, bij = aanvullend, sprong, houd = vasthouden,
   // kant = rompoefening per kant, schouder = licht en veel herhalingen.
   var OEFENING = {
-    'Enkelsprongen': ['Verende pezen, daardoor zuiniger lopen', 'Kleine sprongetjes op de bal van je voet. Knieën bijna gestrekt, zo kort mogelijk op de grond.', 'sprong', ''],
-    'Squatsprong': ['Explosieve afzet', 'Zak tot je dijen bijna horizontaal zijn en spring recht omhoog. Land zacht en zak meteen weer.', 'sprong', ''],
-    'Sprong op een verhoging': ['Explosieve afzet met een zachte landing', 'Spring met twee voeten op een stevige verhoging en land met gebogen knieën. Stap er rustig weer af.', 'sprong', ''],
-    'Goblet squat': ['Kracht op de fiets en bergop', 'Gewicht voor je borst, hielen op de grond, knieën boven je tenen.', 'hoofd', ''],
-    'Squat met stang': ['Kracht op de fiets en bergop', 'Stang op je schouders, zak tot je dijen horizontaal zijn, borst vooruit.', 'hoofd', ''],
-    'Leg press': ['Zware beenkracht zonder dat je rug meedoet', 'Voeten op heupbreedte op de plaat. Laat rustig komen en duw uit zonder je knieën op slot te zetten.', 'hoofd', ''],
-    'Roemeense deadlift': ['Hamstrings en billen: afzet bij het lopen', 'Rug recht, heupen naar achteren, stang of dumbbells langs je benen.', 'hoofd', ''],
-    'Deadlift op één been': ['Hamstrings, billen en balans per been', 'Sta op één been, scharnier in je heup en strek het andere been naar achteren. Rug recht.', 'bij', 'per been'],
-    'Split squat': ['Kracht per been, zoals bij lopen en fietsen', 'Grote stap, recht omlaag zakken, romp rechtop.', 'bij', 'per been'],
-    'Opstap': ['Kracht per been: de afzet bij lopen en de trap op de fiets', 'Zet één voet op een bank en duw jezelf omhoog. Zak rustig terug, zonder af te zetten met het onderste been.', 'bij', 'per been'],
-    'Uitvalspas achteruit': ['Kracht per been met weinig druk op de knie', 'Stap ver naar achteren, zak tot je achterste knie bijna de grond raakt en kom terug.', 'bij', 'per been'],
-    'Kuitheffen op één been': ['Sterke kuiten en achillespees', 'Op een traptrede, langzaam omlaag, helemaal omhoog.', 'bij', 'per been'],
-    'Kuitheffen zittend': ['De diepe kuitspier, die bij lopen het meeste werk doet', 'Zit met gebogen knieën, gewicht op je knieën, voorvoeten op een verhoging. Hielen langzaam omlaag en omhoog.', 'bij', ''],
-    'Plank': ['Romp stil houden als je moe wordt', 'Rechte lijn van schouders tot hielen, billen aangespannen.', 'houd', ''],
-    'Bird dog': ['Romp stil houden terwijl armen en benen bewegen', 'Op handen en knieën. Strek een arm en het andere been, houd je rug stil.', 'kant', 'per kant'],
-    'Dead bug': ['Onderrug stabiel', 'Op je rug, onderrug tegen de mat. Strek een arm en het andere been.', 'kant', 'per kant'],
-    'Zijplank': ['Heupen recht houden bij het lopen', 'Elleboog onder je schouder, heup omhoog tot je lichaam recht is.', 'houd', 'per kant'],
-    'Zijwaarts been heffen': ['De spieren aan de buitenkant van je heup, die je bekken recht houden bij het lopen', 'Lig op je zij, benen gestrekt. Til het bovenste been op zonder je bekken mee te kantelen.', 'bij', 'per been'],
-    'Lat pulldown': ['De trekfase van je zwemslag', 'Borst vooruit, stang naar je sleutelbeen, ellebogen omlaag.', 'bij', ''],
-    'Pulldown met gestrekte armen': ['De doorhaal van je zwemslag', 'Sta voor de kabel, armen bijna gestrekt. Trek de stang in een boog naar je dijen.', 'bij', ''],
-    'Roeien met dumbbell': ['Bovenrug: houding op de fiets', 'Hand en knie op de bank, elleboog langs je lichaam omhoog.', 'bij', 'per arm'],
-    'Zittend roeien': ['Bovenrug: houding op de fiets', 'Zit rechtop, trek de greep naar je buik en knijp je schouderbladen samen.', 'bij', ''],
-    'Push-up': ['Schouders en romp samen', 'Lichaam als een plank. Te zwaar? Zet je handen op een bank.', 'bij', ''],
-    'Drukken boven je hoofd': ['Sterke schouders boven je hoofd, zoals bij het insteken van je zwemslag', 'Dumbbells bij je schouders, duw ze recht omhoog en laat ze rustig zakken. Romp stil.', 'bij', ''],
-    'Hip thrust': ['Billen: kracht bij lopen en fietsen', 'Schouders op de bank, heupen omhoog tot je lichaam recht is.', 'bij', ''],
-    'Brug op één been': ['Billen en hamstrings per been', 'Op je rug, één voet op de grond, het andere been gestrekt. Duw je heup omhoog en zak rustig terug.', 'bij', 'per been'],
-    'Pallof press': ['Romp die niet meedraait', 'Kabel of band van opzij. Duw je handen recht vooruit en houd even stil.', 'kant', 'per kant'],
-    'Naar buiten draaien met band': ['De kleine spieren die je schouder bij het zwemmen op zijn plek houden', 'Elleboog tegen je zij, onderarm rustig naar buiten draaien.', 'schouder', 'per arm'],
-    'Band uit elkaar trekken': ['Bovenrug en achterkant van je schouders', 'Band op schouderhoogte voor je, armen gestrekt. Trek hem uit elkaar tot hij je borst raakt.', 'schouder', ''],
-    'Y heffen': ['De spieren rond je schouderbladen', 'Lig op je buik, armen schuin naar voren. Til ze op met je duimen omhoog, zonder je rug hol te trekken.', 'schouder', '']
+    'Enkelsprongen': ['Verende pezen, daardoor zuiniger lopen', 'Kleine sprongetjes op de bal van je voet. Knieën bijna gestrekt, zo kort mogelijk op de grond.', 'sprong', '', ''],
+    'Squatsprong': ['Explosieve afzet', 'Zak tot je dijen bijna horizontaal zijn en spring recht omhoog. Land zacht en zak meteen weer.', 'sprong', '', ''],
+    'Sprong op een verhoging': ['Explosieve afzet met een zachte landing', 'Spring met twee voeten op een stevige verhoging en land met gebogen knieën. Stap er rustig weer af.', 'sprong', '', 'bank of kist'],
+    'Goblet squat': ['Kracht op de fiets en bergop', 'Gewicht voor je borst, hielen op de grond, knieën boven je tenen.', 'hoofd', '', 'dumbbell'],
+    'Squat met stang': ['Kracht op de fiets en bergop', 'Stang op je schouders, zak tot je dijen horizontaal zijn, borst vooruit.', 'hoofd', '', 'stang'],
+    'Leg press': ['Zware beenkracht zonder dat je rug meedoet', 'Voeten op heupbreedte op de plaat. Laat rustig komen en duw uit zonder je knieën op slot te zetten.', 'hoofd', '', 'apparaat'],
+    'Roemeense deadlift': ['Hamstrings en billen: afzet bij het lopen', 'Rug recht, heupen naar achteren, stang of dumbbells langs je benen.', 'hoofd', '', 'dumbbells of stang'],
+    'Deadlift op één been': ['Hamstrings, billen en balans per been', 'Sta op één been, scharnier in je heup en strek het andere been naar achteren. Rug recht.', 'bij', 'per been', 'dumbbell'],
+    'Split squat': ['Kracht per been, zoals bij lopen en fietsen', 'Grote stap, recht omlaag zakken, romp rechtop.', 'bij', 'per been', ''],
+    'Opstap': ['Kracht per been: de afzet bij lopen en de trap op de fiets', 'Zet één voet op een bank en duw jezelf omhoog. Zak rustig terug, zonder af te zetten met het onderste been.', 'bij', 'per been', 'bank'],
+    'Uitvalspas achteruit': ['Kracht per been met weinig druk op de knie', 'Stap ver naar achteren, zak tot je achterste knie bijna de grond raakt en kom terug.', 'bij', 'per been', ''],
+    'Kuitheffen op één been': ['Sterke kuiten en achillespees', 'Op een traptrede, langzaam omlaag, helemaal omhoog.', 'bij', 'per been', 'traptrede'],
+    'Kuitheffen zittend': ['De diepe kuitspier, die bij lopen het meeste werk doet', 'Zit met gebogen knieën, gewicht op je knieën, voorvoeten op een verhoging. Hielen langzaam omlaag en omhoog.', 'bij', '', 'bank en gewicht'],
+    'Plank': ['Romp stil houden als je moe wordt', 'Rechte lijn van schouders tot hielen, billen aangespannen.', 'houd', '', ''],
+    'Bird dog': ['Romp stil houden terwijl armen en benen bewegen', 'Op handen en knieën. Strek een arm en het andere been, houd je rug stil.', 'kant', 'per kant', ''],
+    'Dead bug': ['Onderrug stabiel', 'Op je rug, onderrug tegen de mat. Strek een arm en het andere been.', 'kant', 'per kant', ''],
+    'Zijplank': ['Heupen recht houden bij het lopen', 'Elleboog onder je schouder, heup omhoog tot je lichaam recht is.', 'houd', 'per kant', ''],
+    'Zijwaarts been heffen': ['De spieren aan de buitenkant van je heup, die je bekken recht houden bij het lopen', 'Lig op je zij, benen gestrekt. Til het bovenste been op zonder je bekken mee te kantelen.', 'bij', 'per been', ''],
+    'Lat pulldown': ['De trekfase van je zwemslag', 'Borst vooruit, stang naar je sleutelbeen, ellebogen omlaag.', 'bij', '', 'apparaat'],
+    'Pulldown met gestrekte armen': ['De doorhaal van je zwemslag', 'Sta voor de kabel, armen bijna gestrekt. Trek de stang in een boog naar je dijen.', 'bij', '', 'kabel'],
+    'Roeien met dumbbell': ['Bovenrug: houding op de fiets', 'Hand en knie op de bank, elleboog langs je lichaam omhoog.', 'bij', 'per arm', 'dumbbell en bank'],
+    'Zittend roeien': ['Bovenrug: houding op de fiets', 'Zit rechtop, trek de greep naar je buik en knijp je schouderbladen samen.', 'bij', '', 'kabel'],
+    'Push-up': ['Schouders en romp samen', 'Lichaam als een plank. Te zwaar? Zet je handen op een bank.', 'bij', '', ''],
+    'Drukken boven je hoofd': ['Sterke schouders boven je hoofd, zoals bij het insteken van je zwemslag', 'Dumbbells bij je schouders, duw ze recht omhoog en laat ze rustig zakken. Romp stil.', 'bij', '', 'dumbbells'],
+    'Hip thrust': ['Billen: kracht bij lopen en fietsen', 'Schouders op de bank, heupen omhoog tot je lichaam recht is.', 'bij', '', 'bank en gewicht'],
+    'Brug op één been': ['Billen en hamstrings per been', 'Op je rug, één voet op de grond, het andere been gestrekt. Duw je heup omhoog en zak rustig terug.', 'bij', 'per been', ''],
+    'Pallof press': ['Romp die niet meedraait', 'Kabel of band van opzij. Duw je handen recht vooruit en houd even stil.', 'kant', 'per kant', 'kabel of elastiek'],
+    'Naar buiten draaien met band': ['De kleine spieren die je schouder bij het zwemmen op zijn plek houden', 'Elleboog tegen je zij, onderarm rustig naar buiten draaien.', 'schouder', 'per arm', 'elastiek'],
+    'Band uit elkaar trekken': ['Bovenrug en achterkant van je schouders', 'Band op schouderhoogte voor je, armen gestrekt. Trek hem uit elkaar tot hij je borst raakt.', 'schouder', '', 'elastiek'],
+    'Y heffen': ['De spieren rond je schouderbladen', 'Lig op je buik, armen schuin naar voren. Til ze op met je duimen omhoog, zonder je rug hol te trekken.', 'schouder', '', '']
+    ,'Bulgaarse split squat': ['Kracht per been met een diepe rek in de heup', 'Achterste voet op een bank, zak recht omlaag en duw je met het voorste been omhoog.', 'bij', 'per been', 'bank'],
+    'Holle houding': ['De spanning in je romp die je bij het zwemmen vlak houdt', 'Op je rug, onderrug tegen de mat. Til je schouders en gestrekte benen een stukje van de grond en houd vast.', 'houd', '', ''],
+    'Bergbeklimmer': ['Romp stil houden terwijl je benen snel bewegen', 'Steun op je handen, lichaam recht. Trek om en om een knie naar je borst.', 'houd', '', ''],
+    'Zijwaarts lopen met band': ['De spieren aan de buitenkant van je heup, die je knie recht houden bij het lopen', 'Band om je enkels, knieën licht gebogen. Stap opzij en houd de band steeds op spanning.', 'bij', 'per kant', 'elastiek'],
+    'Been naar achteren met band': ['Billen: de afzet bij het lopen', 'Band om je enkels, hand tegen de muur. Breng één been gestrekt naar achteren zonder je rug hol te trekken.', 'bij', 'per been', 'elastiek'],
+    'Knie heffen met band': ['De spieren die je knie optillen bij lopen en bij de trap omhoog op de fiets', 'Band om je voeten, hand tegen de muur. Til één knie tot heuphoogte en laat rustig zakken.', 'bij', 'per been', 'elastiek'],
+    'Zwemtrek met band': ['De hele onderwaterfase van je zwemslag', 'Band vast op schouderhoogte, buig voorover. Trek met hoge ellebogen door tot je handen naast je heupen zijn.', 'bij', '', 'elastiek'],
+    'Roeien met band': ['Bovenrug: houding op de fiets', 'Band vast op borsthoogte. Trek je handen naar je ribben en knijp je schouderbladen samen.', 'bij', '', 'elastiek'],
+    'Borstpers met band': ['Schouders en borst, met een romp die stil moet blijven', 'Band achter je vast op borsthoogte, één voet voor. Duw je handen recht vooruit en kom rustig terug.', 'bij', '', 'elastiek']
   };
   // Per plek in de training een paar varianten. Grote beenoefeningen wisselen per fase, de rest om de vier weken.
   var PLEKKEN = {
@@ -106,17 +115,17 @@
       { plek: 'Sprong', fasen: ['basis2', 'opbouw', 'piek'], start: 9, oef: ['Enkelsprongen', 'Squatsprong', 'Sprong op een verhoging'] },
       { plek: 'Kniebuiging', oef: ['Goblet squat', 'Squat met stang', 'Leg press'], perFase: { basis1: 0, basis2: 1, opbouw: 2, piek: 2, afbouw: 0 } },
       { plek: 'Heupscharnier', fasen: ['basis1', 'basis2', 'opbouw'], oef: ['Roemeense deadlift', 'Deadlift op één been'], perFase: { basis1: 0, basis2: 0, opbouw: 1 } },
-      { plek: 'Eén been', fasen: ['basis1', 'basis2'], oef: ['Split squat', 'Opstap', 'Uitvalspas achteruit'] },
+      { plek: 'Eén been', fasen: ['basis1', 'basis2'], oef: ['Split squat', 'Opstap', 'Uitvalspas achteruit', 'Bulgaarse split squat'] },
       { plek: 'Kuit', oef: ['Kuitheffen op één been', 'Kuitheffen zittend'] },
-      { plek: 'Romp', oef: ['Plank', 'Bird dog'] },
-      { plek: 'Heup en zij', fasen: ['basis1', 'basis2', 'opbouw'], oef: ['Zijplank', 'Zijwaarts been heffen'] }
+      { plek: 'Romp', oef: ['Plank', 'Zijplank', 'Bird dog', 'Bergbeklimmer'] },
+      { plek: 'Heup', fasen: ['basis1', 'basis2', 'opbouw'], oef: ['Zijwaarts been heffen', 'Zijwaarts lopen met band', 'Been naar achteren met band', 'Knie heffen met band'] }
     ],
     b: [
-      { plek: 'Trekken', oef: ['Lat pulldown', 'Pulldown met gestrekte armen'] },
-      { plek: 'Roeien', fasen: ['basis1', 'basis2'], oef: ['Roeien met dumbbell', 'Zittend roeien'] },
-      { plek: 'Duwen', fasen: ['basis1', 'basis2'], oef: ['Push-up', 'Drukken boven je hoofd'] },
+      { plek: 'Trekken', oef: ['Lat pulldown', 'Pulldown met gestrekte armen', 'Zwemtrek met band'] },
+      { plek: 'Roeien', fasen: ['basis1', 'basis2'], oef: ['Roeien met dumbbell', 'Zittend roeien', 'Roeien met band'] },
+      { plek: 'Duwen', fasen: ['basis1', 'basis2'], oef: ['Push-up', 'Drukken boven je hoofd', 'Borstpers met band'] },
       { plek: 'Bil', fasen: ['basis1', 'basis2'], oef: ['Hip thrust', 'Brug op één been'] },
-      { plek: 'Romp', oef: ['Pallof press', 'Dead bug'] },
+      { plek: 'Romp', oef: ['Pallof press', 'Dead bug', 'Holle houding'] },
       { plek: 'Schouder', oef: ['Naar buiten draaien met band', 'Band uit elkaar trekken', 'Y heffen'] }
     ]
   };
@@ -143,7 +152,7 @@
     var fase = faseVan(w).id, herstel = isHerstelweek(w);
     return PLEKKEN[welke].filter(function (p) { return !p.fasen || p.fasen.indexOf(fase) >= 0; }).map(function (p) {
       var naam = variantVan(p, w), vorige = w > 1 && (!p.fasen || p.fasen.indexOf(faseVan(w - 1).id) >= 0) ? variantVan(p, w - 1) : null;
-      return { plek: p.plek, naam: naam, reeks: reeksVan(naam, fase, herstel), hoe: OEFENING[naam][1], voor: OEFENING[naam][0], nieuw: vorige !== naam };
+      return { plek: p.plek, naam: naam, reeks: reeksVan(naam, fase, herstel), hoe: OEFENING[naam][1], voor: OEFENING[naam][0], nodig: OEFENING[naam][4], nieuw: vorige !== naam };
     });
   }
 

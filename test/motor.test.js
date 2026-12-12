@@ -170,7 +170,7 @@ test('kracht: elke week een lijst, wisselen per vier weken en per fase', functio
   is(naam(1, 'a', 'Sprong'), undefined, 'geen sprongen in Basis 1'); is(naam(9, 'a', 'Sprong').naam, 'Enkelsprongen'); is(naam(13, 'a', 'Sprong').naam, 'Squatsprong'); is(naam(17, 'a', 'Sprong').naam, 'Sprong op een verhoging');
   is(naam(1, 'a', 'Eén been').naam, 'Split squat'); is(naam(4, 'a', 'Eén been').naam, 'Split squat'); is(naam(5, 'a', 'Eén been').naam, 'Opstap');
   is(naam(5, 'a', 'Eén been').nieuw, true); is(naam(6, 'a', 'Eén been').nieuw, false);
-  is(naam(1, 'a', 'Kuit').reeks, '2 × 10-12 per been'); is(naam(1, 'a', 'Heup en zij').reeks, '2 × 25 s per kant');
+  is(naam(1, 'a', 'Kuit').reeks, '2 × 10-12 per been'); is(M.reeksVan('Zijplank', 'basis1', false), '2 × 25 s per kant'); is(naam(5, 'a', 'Heup').naam, 'Zijwaarts lopen met band'); is(naam(5, 'a', 'Heup').nodig, 'elastiek');
   var alle = {}; ['a', 'b'].forEach(function (k) { M.PLEKKEN[k].forEach(function (p) { p.oef.forEach(function (n) { waar(M.OEFENING[n], 'plek verwijst naar onbekende oefening ' + n); alle[n] = 1; }); }); });
   is(Object.keys(alle).length, Object.keys(M.OEFENING).length, 'elke oefening staat op een plek');
   var s = M.maakWeek(9).filter(function (x) { return x.sleutel === 'kracht-a'; })[0];

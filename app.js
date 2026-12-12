@@ -645,7 +645,7 @@
   function oefenKaart(naam, reeks, pil) {
     var o = M.OEFENING[naam], beeld = window.Oefening ? window.Oefening.maak(naam) : null;
     return h('article', { class: 'oefening' }, [beeld,
-      h('div', { class: 'tekst' }, [h('h3', null, naam), h('p', { class: 'reeks' }, [reeks, pil ? h('span', { class: 'pil geel' }, pil) : null]), h('p', null, o[1]), h('p', { class: 'voor' }, 'Goed voor: ' + o[0].charAt(0).toLowerCase() + o[0].slice(1))])]);
+      h('div', { class: 'tekst' }, [h('h3', null, naam), h('p', { class: 'reeks' }, [reeks, pil ? h('span', { class: 'pil geel' }, pil) : null]), h('p', null, o[1]), h('p', { class: 'voor' }, 'Goed voor: ' + o[0].charAt(0).toLowerCase() + o[0].slice(1)), h('p', { class: 'nodig' }, o[4] ? 'Nodig: ' + o[4] : 'Zonder materiaal')])]);
   }
   function tekenKracht() {
     var hok = $('kracht-lijst'), w = Math.min(30, Math.max(1, M.weekNummer(S.vandaag || M.naarIso(new Date())))), fase = M.faseVan(w).id;

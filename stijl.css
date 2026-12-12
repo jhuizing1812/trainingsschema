@@ -304,3 +304,5 @@ footer a{color:var(--inkt);text-underline-offset:3px}
 .oefeningen.rij .tekst{padding:10px 12px;min-width:0}
 .oefeningen.rij h3{font-size:18px}
 .oefeningen.rij p{font-size:14px;margin:0 0 4px}
+.figuur .spul-dun.dikker{stroke-width:3.5}
+.oefening .nodig{font-family:var(--mono);font-size:10px;text-transform:uppercase;color:var(--zacht);margin:6px 0 0}

@@ -67,8 +67,9 @@
     if (o.vloer !== false) { vloerlijn(g); g.appendChild(schaduw); }
     if (o.vast) o.vast(g);
     var achter = o.spulAchter ? o.spulAchter(g) : null;
-    var dijV = bot(g, 'lid ver', 9), scheenV = bot(g, 'lid ver', 7.5), voetV = bot(g, 'lid ver', 6.5);
-    var bovenV = bot(g, 'lid ver', 7), onderV = bot(g, 'lid ver', 6), handV = bol(g, 'vlak ver', 3.2);
+    var ver = o.voor ? '' : ' ver'; // o.voor = van voren gezien: dan zijn beide kanten even dichtbij
+    var dijV = bot(g, 'lid' + ver, 9), scheenV = bot(g, 'lid' + ver, 7.5), voetV = bot(g, 'lid' + ver, 6.5);
+    var bovenV = bot(g, 'lid' + ver, 7), onderV = bot(g, 'lid' + ver, 6), handV = bol(g, 'vlak' + ver, 3.2);
     var nek = bot(g, 'lid', 6), romp = bot(g, 'lid', 13), hoofd = bol(g, 'vlak', MAAT.hoofd);
     var dijN = bot(g, 'lid', 10, true), scheenN = bot(g, 'lid', 8, true), voetN = bot(g, 'lid', 6.5, true);
     var bovenN = bot(g, 'lid', 7.5, true), onderN = bot(g, 'lid', 6.5, true), handN = bol(g, 'vlak', 3.6);
@@ -160,6 +161,8 @@
   function gewichtInHand(g) { var c = schijf(g); return function (j) { c([j.handN[0], j.handN[1] + 3]); }; }
   function gewichtOp(deel, dx, dy, r) { return function (g) { var c = schijf(g, r); return function (j) { c([j[deel][0] + dx, j[deel][1] + dy]); }; }; }
   function kabelNaar(x, y) { return function (g) { var l = el('line', { class: 'spul-dun', x1: x, y1: y }); g.appendChild(l); var c = schijf(g, 3.5); return function (j) { l.setAttribute('x2', j.handN[0].toFixed(1)); l.setAttribute('y2', j.handN[1].toFixed(1)); c(j.handN); }; }; }
+  function bandTussenVoeten(g) { var l = el('line', { class: 'spul-dun dikker' }); g.appendChild(l); return function (j) { l.setAttribute('x1', j.voetV[0].toFixed(1)); l.setAttribute('y1', (j.voetV[1] - 3).toFixed(1)); l.setAttribute('x2', j.voetN[0].toFixed(1)); l.setAttribute('y2', (j.voetN[1] - 3).toFixed(1)); }; }
+  function steun(x) { return function (g) { g.appendChild(el('line', { class: 'ding-lijn', x1: x, x2: x, y1: 40, y2: VLOER + 3 })); }; }
   function rechteLijn(g) { // hulplijn boven het lichaam: schouder, heup en hiel op één lijn
     var l = el('line', { class: 'hulplijn' }); g.appendChild(l);
     return function (j) {
@@ -219,6 +222,9 @@
     'Uitvalspas achteruit': { teken: zijaanzicht, soort: 'kracht',
       houdingen: [met(STAAN, { heup: [100, 73], romp: 3, handN: HEUP, handV: HEUP }),
         { heup: [92, 97], romp: 6, voetN: [102, VLOER], voetV: [60, 126], teenV: [4, 4], handN: HEUP, handV: HEUP }] },
+    'Bulgaarse split squat': { teken: zijaanzicht, soort: 'kracht', vast: bank(26, 100, 50),
+      houdingen: [{ heup: [96, 72], romp: 4, voetN: [112, VLOER], voetV: [62, 97], teenV: [-7, 2], handN: HEUP, handV: HEUP },
+        { heup: [94, 96], romp: 10, voetN: [112, VLOER], voetV: [62, 97], teenV: [-7, 2], handN: HEUP, handV: HEUP }] },
     // kuit
     'Kuitheffen op één been': { teken: zijaanzicht, soort: 'kracht', knie: [-1, 1], tijden: [[0.8, 'power2.out'], [1.4, 'power1.inOut']],
       vast: function (g) { blok(96, 124, 62, 9)(g); g.appendChild(el('line', { class: 'ding-lijn', x1: 148, x2: 148, y1: 40, y2: 124 })); },
@@ -236,6 +242,12 @@
       houdingen: [OP_HANDEN, met(OP_HANDEN, { handN: [163, 87], voetV: [31, 92] }), OP_HANDEN, met(OP_HANDEN, { handV: [163, 87], voetN: [31, 92] })] },
     'Dead bug': { teken: zijaanzicht, soort: 'rond', elleboog: [-1, -1], wacht: 0.4,
       houdingen: [OP_RUG, met(OP_RUG, { handN: [37, 115], voetV: [167, 115] }), OP_RUG, met(OP_RUG, { handV: [37, 115], voetN: [167, 115] })] },
+    'Holle houding': { teken: zijaanzicht, soort: 'houd', elleboog: [-1, -1],
+      houdingen: [{ heup: [104, 124], romp: -76, hoofd: 12, voetN: [158, 105], voetV: [156, 107], teenN: [4, -7], teenV: [4, -7], handN: [30, 103], handV: [32, 105] },
+        { heup: [104, 124], romp: -74, hoofd: 12, voetN: [158, 102], voetV: [156, 104], teenN: [4, -7], teenV: [4, -7], handN: [30, 100], handV: [32, 102] }] },
+    'Bergbeklimmer': { teken: zijaanzicht, soort: 'rond', tijden: [[0.42, 'power1.inOut']], wacht: 0.04,
+      houdingen: [{ heup: [96.5, 102], romp: 70, voetN: [90, 121], voetV: [42, 122], teenN: [3, 8], teenV: [2, 8], handN: [122, VLOER], handV: [122, VLOER] },
+        { heup: [96.5, 102], romp: 70, voetN: [42, 122], voetV: [90, 121], teenN: [2, 8], teenV: [3, 8], handN: [122, VLOER], handV: [122, VLOER] }] },
     // heup en zij
     'Zijplank': { teken: zijaanzicht, soort: 'kracht', spul: rechteLijn, elleboog: [1, -1], tijden: [[1.0, 'power2.out'], [1.2, 'power1.inOut']], wacht: 0.6,
       houdingen: [{ heup: [101, 124], romp: 62, voetN: [46, 128], voetV: [46, 124], teenN: [3, -7], teenV: [3, -7], handN: [156, 127], handV: { s: [-6, -40] } },
@@ -243,11 +255,26 @@
     'Zijwaarts been heffen': { teken: zijaanzicht, soort: 'kracht', elleboog: [-1, 1], tijden: [[0.9, 'power2.out'], [1.3, 'power1.inOut']],
       houdingen: [{ heup: [106, 121], romp: -90, voetN: [163, 118], voetV: [163, 125], teenN: [2, -8], teenV: [2, -8], handN: [84, 129], handV: [36, 124] },
         { heup: [106, 121], romp: -90, voetN: [156, 93], voetV: [163, 125], teenN: [2, -8], teenV: [2, -8], handN: [84, 129], handV: [36, 124] }] },
+    'Zijwaarts lopen met band': { teken: zijaanzicht, soort: 'rond', voor: true, knie: [-1, 1], elleboog: [-1, 1], spul: bandTussenVoeten, tijden: [[0.6, 'power1.inOut']], wacht: 0.15,
+      houdingen: (function () {
+        var b = { romp: 0, teenN: [6, 1], teenV: [-6, 1], handN: { h: [13, -6] }, handV: { h: [-13, -6] } };
+        return [met(b, { heup: [92, 80], voetN: [102, VLOER], voetV: [82, VLOER] }), met(b, { heup: [100, 82], voetN: [122, VLOER], voetV: [82, VLOER] }),
+          met(b, { heup: [112, 80], voetN: [122, VLOER], voetV: [102, VLOER] }), met(b, { heup: [104, 82], voetN: [122, VLOER], voetV: [82, VLOER] })];
+      })() },
+    'Been naar achteren met band': { teken: zijaanzicht, soort: 'trek', spul: bandTussenVoeten, vast: steun(150),
+      houdingen: [{ heup: [100, 73], romp: 6, voetN: [102, VLOER], voetV: [97, 128], teenV: [8, 2], handN: [148, 66], handV: [148, 66] },
+        { heup: [100, 73], romp: 12, voetN: [102, VLOER], voetV: [64, 115], teenV: [6, 6], handN: [148, 66], handV: [148, 66] }] },
+    'Knie heffen met band': { teken: zijaanzicht, soort: 'trek', spul: bandTussenVoeten, vast: steun(40), elleboog: [-1, -1],
+      houdingen: [{ heup: [98, 73], romp: 2, voetN: [101, 128], voetV: [96, VLOER], teenN: [9, 2], handN: HEUP, handV: [42, 64] },
+        { heup: [98, 73], romp: 2, voetN: [113, 99], voetV: [96, VLOER], teenN: [8, 4], handN: HEUP, handV: [42, 64] }] },
     // trekken
     'Lat pulldown': { teken: vooraanzicht, soort: 'trek', houdingen: [{ stang: 24 }, { stang: 61 }] },
     'Pulldown met gestrekte armen': { teken: zijaanzicht, soort: 'trek', spul: kabelNaar(168, -14),
       houdingen: [met(STAAN, { heup: [94, 74], romp: 16, handN: [136, 26], handV: [136, 26] }),
         met(STAAN, { heup: [94, 74], romp: 12, handN: [106, 82], handV: [106, 82] })] },
+    'Zwemtrek met band': { teken: zijaanzicht, soort: 'trek', elleboog: [-1, -1], spul: kabelNaar(198, 50),
+      houdingen: [met(STAAN, { heup: [86, 78], romp: 62, handN: [158, 56], handV: [158, 56] }),
+        met(STAAN, { heup: [86, 78], romp: 62, handN: [92, 86], handV: [92, 86] })] },
     // roeien
     'Roeien met dumbbell': { teken: zijaanzicht, soort: 'trek', spul: gewichtInHand, vast: bank(40, 102, 84),
       houdingen: [{ heup: [70, 72], romp: 80, voetN: [80, VLOER], voetV: [48, 98], teenV: [-8, 2], handN: [112, 104], handV: [106, 100] },
@@ -256,6 +283,9 @@
       vast: function (g) { bank(46, 113, 50)(g); g.appendChild(el('line', { class: 'ding-lijn dik', x1: 134, x2: 140, y1: 100, y2: VLOER + 2 })); },
       houdingen: [{ heup: [72, 109], romp: 10, voetN: [128, 114], voetV: [126, 116], teenN: [3, -9], teenV: [3, -9], handN: [120, 90], handV: [120, 90] },
         { heup: [72, 109], romp: -6, voetN: [128, 114], voetV: [126, 116], teenN: [3, -9], teenV: [3, -9], handN: [82, 94], handV: [82, 94] }] },
+    'Roeien met band': { teken: zijaanzicht, soort: 'trek', spul: kabelNaar(198, 56),
+      houdingen: [{ heup: [92, 73], romp: 2, voetN: [100, VLOER], voetV: [86, VLOER], handN: [132, 54], handV: [132, 54] },
+        { heup: [92, 73], romp: -2, voetN: [100, VLOER], voetV: [86, VLOER], handN: [100, 62], handV: [100, 62] }] },
     // duwen
     'Push-up': { teken: zijaanzicht, soort: 'kracht', spul: rechteLijn,
       houdingen: [{ heup: [96.5, 102], romp: 70, voetN: [42, 122], voetV: [42, 122], teenN: [2, 8], teenV: [2, 8], handN: [122, VLOER], handV: [122, VLOER] },
@@ -263,6 +293,9 @@
     'Drukken boven je hoofd': { teken: zijaanzicht, soort: 'trek', spul: gewichtInHand,
       houdingen: [met(STAAN, { heup: [100, 73], romp: 2, handN: { s: [7, -3] }, handV: { s: [7, -3] } }),
         met(STAAN, { heup: [100, 73], romp: 2, handN: { s: [2, -41.5] }, handV: { s: [2, -41.5] } })] },
+    'Borstpers met band': { teken: zijaanzicht, soort: 'trek', spulAchter: kabelNaar(2, 50),
+      houdingen: [{ heup: [94, 73], romp: 4, voetN: [106, VLOER], voetV: [86, VLOER], handN: { s: [10, 10] }, handV: { s: [10, 10] } },
+        { heup: [94, 73], romp: 6, voetN: [106, VLOER], voetV: [86, VLOER], handN: { s: [40, 8] }, handV: { s: [40, 8] } }] },
     // bil
     'Hip thrust': { teken: zijaanzicht, soort: 'trek', elleboog: [-1, -1], vast: blok(28, 108, 38, 25), spul: gewichtOp('heup', 2, -10, 6),
       houdingen: [{ heup: [88, 121], romp: -56, hoofd: 30, voetN: [124, VLOER], voetV: [120, VLOER], handN: { h: [4, -9] }, handV: { h: [4, -9] } },
