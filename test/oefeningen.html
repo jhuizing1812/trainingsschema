@@ -6,13 +6,13 @@
 <script src="../oefening.js"></script>
 <script>
 var deel = (location.hash || '#').slice(1).split(',').filter(Boolean);
-if (deel.length) { document.getElementById('vel').style.cssText = 'grid-template-columns:1fr 1fr;max-width:1260px'; }
+if (deel.length) { document.getElementById('vel').style.cssText = 'grid-template-columns:1fr 1fr;max-width:1600px'; }
 window.addEventListener('hashchange', function () { location.reload(); });
 Oefening.namen.forEach(function (n, i) {
   if (deel.length && deel.indexOf(String(i)) < 0) return;
   var vak = document.createElement('div'); vak.className = 'vak'; var b = document.createElement('b'); b.textContent = i + ' ' + n; vak.appendChild(b);
-  var rij = document.createElement('div'); rij.className = 'rij';
-  (['Dead bug','Bird dog','Sprong op een verhoging','Zijwaarts lopen met band','Monsterloop met band'].indexOf(n) >= 0 ? [0.25, 0.5, 0.75] : [0, 0.5, 1]).forEach(function (t) { rij.appendChild(Oefening.stilstaand(n, t)); });
+  var rij = document.createElement('div'); rij.className = 'rij'; if (['Dead bug','Bird dog','Sprong op een verhoging','Zijwaarts lopen met band','Monsterloop met band'].indexOf(n) >= 0) rij.style.gridTemplateColumns = 'repeat(4,1fr)';
+  (['Dead bug','Bird dog','Sprong op een verhoging','Zijwaarts lopen met band','Monsterloop met band'].indexOf(n) >= 0 ? [0, 0.25, 0.5, 0.75] : [0, 0.5, 1]).forEach(function (t) { rij.appendChild(Oefening.stilstaand(n, t)); });
   vak.appendChild(rij); document.getElementById('vel').appendChild(vak);
 });
 </script></body></html>
