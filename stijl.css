@@ -107,6 +107,11 @@ h3{font-family:var(--kopletter);font-weight:400;text-transform:uppercase;font-si
 .vraag legend{font-weight:600;padding:0;margin-bottom:6px}
 .keuze{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--papier);border-radius:8px;padding:4px}
 .keuze.drie{grid-template-columns:repeat(3,1fr)}
+.keuze.zeven{grid-template-columns:repeat(7,1fr)}
+.keuze.zeven span{padding:6px 0;font-size:12px}
+.weekbeeld{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:14px;color:var(--zacht)}
+.weekbeeld li{display:grid;grid-template-columns:2.4em 1fr}
+.weekbeeld b{color:var(--inkt);font-family:var(--mono,inherit);font-weight:600}
 .keuze label{position:relative;display:block}
 .keuze input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
 .keuze span{display:grid;place-items:center;text-align:center;min-height:48px;padding:6px 4px;border-radius:6px;font-size:13px;font-weight:600;line-height:1.2;color:var(--zacht);transition:background .15s,color .15s}

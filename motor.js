@@ -390,6 +390,56 @@
     return null;
   }
 
+  // ---------- vrije dagen: de week verdelen over de dagen waarop ze wel kan ----------
+  /* Het sjabloon gebruikt vijf dagen: dinsdag (stevige loop en beenkracht), woensdag, donderdag (stevige fiets),
+     vrijdag (lange loop vanaf week 9) en zondag (lange rit). Zijn er andere dagen vrij, dan schuiven die vijf dagen
+     naar de dagen die overblijven: in dezelfde volgorde, zo dicht mogelijk bij hun eigen dag, en met zo veel mogelijk
+     ruimte tussen de zware dagen. Geeft {dagen: {1: .., 2: .., 3: .., 4: .., 6: ..}, let: [waarschuwingen]}. */
+  var TRAINDAGEN = [1, 2, 3, 4, 6], STANDAARD_VRIJ = [5], INDELING = {};
+  function schoonVrij(vrij) {
+    var uit = [];
+    (Array.isArray(vrij) ? vrij : STANDAARD_VRIJ).forEach(function (d) { d = +d; if (d >= 0 && d <= 6 && d === Math.round(d) && uit.indexOf(d) < 0) uit.push(d); });
+    uit.sort();
+    return uit.length > 3 ? uit.slice(0, 3) : uit; // minstens vier dagen om te trainen
+  }
+  function dagIndeling(vrij) {
+    vrij = schoonVrij(vrij);
+    var naam = vrij.join('');
+    if (INDELING[naam]) return INDELING[naam];
+    var open = [0, 1, 2, 3, 4, 5, 6].filter(function (d) { return vrij.indexOf(d) < 0; });
+    var beste = null, besteKost = Infinity;
+    var weeg = function (d) {
+      // twee dagen op één dag: de lichte woensdag erbij kost het minst, de twee lange trainingen samen het meest
+      var kost = 0, SAMEN = [0, 5, 5, 9, 12];
+      for (var i = 0; i < 5; i++) { kost += Math.abs(d[i] - TRAINDAGEN[i]); if (i && d[i] === d[i - 1]) kost += SAMEN[i]; }
+      return kost + (d[2] - d[0] < 2 ? 5 : 0) + (d[3] - d[0] < 2 ? 5 : 0) + (d[4] - d[3] < 2 ? 5 : 0) + (d[0] + 7 - d[4] < 2 ? 4 : 0);
+    };
+    (function kies(d) {
+      if (d.length === 5) { var k = weeg(d); if (k < besteKost) { besteKost = k; beste = d.slice(); } return; }
+      open.forEach(function (x) { if (!d.length || x >= d[d.length - 1]) kies(d.concat(x)); });
+    })([]);
+    var dagen = {}, letOp = [];
+    TRAINDAGEN.forEach(function (td, i) { dagen[td] = beste[i]; });
+    for (var i = 1; i < 5; i++) if (beste[i] === beste[i - 1]) letOp.push('Op ' + DAGEN[beste[i]] + ' komen de trainingen van twee dagen samen. Dat wordt een volle dag.');
+    if (beste[2] - beste[0] < 2 && beste[2] !== beste[0]) letOp.push('De stevige looptraining met beenkracht en de stevige fietstraining staan direct na elkaar.');
+    if (beste[4] - beste[3] < 2 && beste[4] !== beste[3]) letOp.push('Vanaf week 9 staan de lange loop en de lange rit direct na elkaar.');
+    if (beste[0] + 7 - beste[4] < 2) letOp.push('Na de lange rit volgt de dag erna al de stevige looptraining.');
+    return (INDELING[naam] = { dagen: dagen, let: letOp, vrij: vrij });
+  }
+  /* Op welke dag van de week (0 = maandag) een training uit het sjabloon komt. */
+  function dagVoor(def, w, vrij) {
+    if (vrij == null) return def.dag;
+    vrij = schoonVrij(vrij);
+    if (w >= 30) { // de week van de wedstrijd: de wedstrijd ligt vast, de rest blijft voor zaterdag
+      if (def.sport === 'wedstrijd' || vrij.indexOf(def.dag) < 0) return def.dag;
+      var kan = [0, 1, 2, 3, 4].filter(function (d) { return vrij.indexOf(d) < 0; });
+      kan.sort(function (a, b) { return Math.abs(a - def.dag) - Math.abs(b - def.dag); });
+      return kan.length ? kan[0] : def.dag;
+    }
+    var d = dagIndeling(vrij).dagen[def.dag];
+    return d == null ? def.dag : d;
+  }
+
   /* Eén training opbouwen. sleutel = plek in het sjabloon (bv. 'loop-di'), w = weeknummer.
      keuzes: {minuten, soort, datum} wijken af van het sjabloon (na een goedgekeurd voorstel of een verplaatsing). */
   function bouwSessie(sleutel, w, keuzes) {
@@ -397,7 +447,7 @@
     var def = defVan(w, sleutel);
     if (!def) return null;
     var fase = faseVan(w).id, herstel = isHerstelweek(w);
-    var datum = keuzes.datum || plusDagen(weekStart(w), def.dag);
+    var datum = keuzes.datum || plusDagen(weekStart(w), dagVoor(def, w, keuzes.vrij));
     var id = 'so-w' + twee(w) + '-' + sleutel;
     if (def.sport === 'wedstrijd') {
       return { id: id, sleutel: sleutel, week: w, datum: datum, sport: 'wedstrijd', soort: 'wedstrijd', minuten: 0, titel: 'IRONMAN 70.3 Jönköping',
@@ -447,7 +497,7 @@
     keuzes = keuzes || {};
     if (w < 1 || w > AANTAL_WEKEN) return [];
     var defs = sjabloonVan(w), herstel = isHerstelweek(w), fase = faseVan(w).id;
-    if (w >= 30) return defs.map(function (d) { return bouwSessie(d.k, w); });
+    if (w >= 30) return defs.map(function (d) { return bouwSessie(d.k, w, { vrij: keuzes.vrij }); });
     var doel = keuzes.minuten != null ? keuzes.minuten : SEIZOEN.uren[w - 1] * 60;
     var licht = herstel || fase === 'afbouw' || keuzes.minuten != null;
     var kort = keuzes.minuten != null && keuzes.minuten < 0.8 * SEIZOEN.uren[w - 1] * 60; // duidelijk minder dan het plan: ook kracht korter
@@ -485,7 +535,7 @@
     });
     var RUSTIGER = { stevig: 'rustig', versnelling: 'rustig', benen: 'benen-licht' };
     return defs.map(function (d, i) {
-      return bouwSessie(d.k, w, { minuten: min[i], soort: keuzes.rustig && RUSTIGER[d.soort] ? RUSTIGER[d.soort] : undefined });
+      return bouwSessie(d.k, w, { minuten: min[i], soort: keuzes.rustig && RUSTIGER[d.soort] ? RUSTIGER[d.soort] : undefined, vrij: keuzes.vrij });
     });
   }
   function planMinuten(w) { return weekTotaal(maakWeek(w)).alles; }
@@ -540,7 +590,7 @@
     'fiets:lang': 'De lange rit is je belangrijkste training van de week: bijna de helft van de wedstrijd zit je op de fiets.',
     'zwem:techniek': 'Bij zwemmen win je meer met techniek dan met harder werken. Daarom is deze training rustig en precies.',
     'zwem:duur': 'Hier bouw je op naar de 1,9 km achter elkaar, in een gelijkmatig tempo.',
-    'zwem:vast': 'Je vaste zwemtraining ligt vast in de week, dus de rest is eromheen gebouwd.',
+    'zwem:vast': 'Je vaste zwemtraining is het vaste punt in de week. De rest is eromheen gebouwd.',
     'kracht:benen': 'Sterkere benen maken je zuiniger bij het lopen en fietsen.',
     'kracht:benen-licht': 'Een lichte versie, zodat je de beweging houdt zonder je benen te vermoeien.',
     'kracht:boven': 'Sterke schouders en een stabiele romp helpen bij het zwemmen en houden je houding goed als je moe wordt.'
@@ -580,7 +630,7 @@
         ? 'Je doet de trainingen van vandaag in de volgorde van de wedstrijd: eerst zwemmen, dan fietsen' + (zelfde.concat([sessie]).some(function (s) { return s.soort === 'koppel'; }) ? ', dan lopen.' : '.')
         : 'Op dezelfde dag ' + (zelfde.length > 1 ? 'staan' : 'staat') + ' ook ' + opsomming(zelfde.map(kortNoemen)) + (heeft(zelfde, 'kracht') ? '; doe de krachttraining als laatste.' : '.'));
     // gisteren
-    if (!gisteren.length && dv > 0) zinnen.push((dv === 6 ? 'Na je vaste rustdag van zaterdag' : 'Na de rustdag van gisteren') + ' begin je uitgerust.');
+    if (!gisteren.length && dv > 0) zinnen.push('Na de rustdag van gisteren begin je uitgerust.');
     else if (dv === 0) { /* maandag: niets over gisteren */ }
     else if (gisteren.some(function (s) { return s.zwaar; }) && !sessie.zwaar)
       zinnen.push('Gisteren stond ' + opsomming(gisteren.filter(function (s) { return s.zwaar; }).map(kortNoemen)) + ' op het programma, daarom is dit een training die je benen weinig kost.');
@@ -710,7 +760,7 @@
     var w = invoer.w, plan = planMinuten(w), redenen = [], minuten = plan, soort = 'plan', rustig = false;
     // gedaan = null betekent: onbekend (geen gegevens). gedaan = 0 betekent: bekend dat er niet getraind is.
     var vorige = (invoer.vorige || []).filter(function (v) { return v.gedaan != null; });
-    if (w >= 29) return { w: w, minuten: plan, plan: plan, soort: 'plan', redenen: ['De afbouw volgt altijd het plan: uitrusten gaat nu voor.'], sessies: maakWeek(w) };
+    if (w >= 29) return { w: w, minuten: plan, plan: plan, soort: 'plan', redenen: ['De afbouw volgt altijd het plan: uitrusten gaat nu voor.'], sessies: maakWeek(w, { vrij: invoer.vrij }), rustig: false };
     var getraind = vorige.filter(function (v) { return v.gedaan >= 60; });
     var stil = 0; // weken achter elkaar, direct voor deze week, waarin ze niet of nauwelijks trainde
     for (var i = vorige.length - 1; i >= 0 && vorige[i].gedaan < 60; i--) stil++;
@@ -759,7 +809,7 @@
     }
     if (!redenen.length) redenen.push(isHerstelweek(w) ? 'Een herstelweek volgens het plan.' : 'Deze week volgt het plan: je zit op schema.');
     if (vorige.some(function (v) { return v.loopt; })) redenen.push('De week die nu loopt is meegeteld alsof je de rest doet zoals gepland. Loopt het anders, dan verandert dit voorstel nog.');
-    var k = {}; if (minuten !== plan) k.minuten = minuten; if (rustig) k.rustig = true;
+    var k = { vrij: invoer.vrij }; if (minuten !== plan) k.minuten = minuten; if (rustig) k.rustig = true;
     var sessies = maakWeek(w, k), gewoon = sjabloonVan(w).length;
     if (sessies.length < gewoon) redenen.push('Er staan deze week ' + sessies.length + ' trainingen in plaats van ' + gewoon + ', zodat de trainingen die blijven een zinnige lengte houden.');
     return { w: w, minuten: minuten, plan: plan, soort: soort, redenen: redenen, sessies: sessies, teVeel: teVeel, rustig: rustig };
@@ -767,12 +817,11 @@
 
   // ---------- verplaatsen controleren ----------
   /* Mag deze training naar een andere dag in dezelfde week? Geeft {mag, waarschuwingen}. */
-  function controleerVerplaatsing(sessies, sessieId, nieuweDatum) {
+  function controleerVerplaatsing(sessies, sessieId, nieuweDatum, vrij) {
     var s = null; sessies.forEach(function (x) { if (x.id === sessieId) s = x; });
     if (!s) return { mag: false, waarschuwingen: ['Deze training bestaat niet meer.'] };
-    if (s.soort === 'vast') return { mag: false, waarschuwingen: ['Je vaste zwemtraining ligt vast.'] };
     if (s.sport === 'wedstrijd') return { mag: false, waarschuwingen: ['De wedstrijd ligt vast.'] };
-    if (dagVanWeek(nieuweDatum) === 5) return { mag: false, waarschuwingen: ['Zaterdag is je vaste rustdag.'] };
+    if (schoonVrij(vrij).indexOf(dagVanWeek(nieuweDatum)) >= 0) { var dn = DAGEN[dagVanWeek(nieuweDatum)]; return { mag: false, waarschuwingen: [dn.charAt(0).toUpperCase() + dn.slice(1) + ' is een vrije dag.'] }; }
     if (maandag(nieuweDatum) !== weekStart(s.week)) return { mag: false, waarschuwingen: ['Verplaatsen kan alleen binnen dezelfde week.'] };
     var w = [], ander = sessies.filter(function (x) { return x.id !== sessieId; });
     var op = function (iso) { return ander.filter(function (x) { return x.datum === iso; }); };
@@ -799,7 +848,7 @@
   function belasting(minuten, rpe) { return Math.round((minuten || 0) * (rpe || 0)); }
 
   return {
-    SEIZOEN: SEIZOEN, AANTAL_WEKEN: AANTAL_WEKEN, SPORT: SPORT, OEFENING: OEFENING, PLEKKEN: PLEKKEN, krachtVanWeek: krachtVanWeek, krachtDuur: krachtDuur, variantVan: variantVan, reeksVan: reeksVan, DAGEN: DAGEN, DAGKORT: DAGKORT, VERWACHT_RPE: VERWACHT_RPE,
+    SEIZOEN: SEIZOEN, AANTAL_WEKEN: AANTAL_WEKEN, SPORT: SPORT, OEFENING: OEFENING, PLEKKEN: PLEKKEN, krachtVanWeek: krachtVanWeek, krachtDuur: krachtDuur, dagIndeling: dagIndeling, schoonVrij: schoonVrij, variantVan: variantVan, reeksVan: reeksVan, DAGEN: DAGEN, DAGKORT: DAGKORT, VERWACHT_RPE: VERWACHT_RPE,
     naarDatum: naarDatum, naarIso: naarIso, plusDagen: plusDagen, dagenTussen: dagenTussen, dagVanWeek: dagVanWeek, maandag: maandag, datumKort: datumKort,
     weekNummer: weekNummer, weekStart: weekStart, faseVan: faseVan, isHerstelweek: isHerstelweek, duur: duur, r5: r5,
     bouwSessie: bouwSessie, maakWeek: maakWeek, planMinuten: planMinuten, weekTotaal: weekTotaal, plekInSchema: plekInSchema, uitleg: uitleg, uitlegPlek: uitlegPlek,

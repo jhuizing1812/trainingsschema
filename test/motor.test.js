@@ -66,7 +66,7 @@ test('uitleg noemt de dagen eromheen en de plek in het schema', function () {
   waar(/Gisteren stond .*beenkracht/.test(wo), wo);
   waar(/Morgen volgt een stevige fietstraining/.test(wo), wo);
   var zo = M.uitleg(w.filter(function (s) { return s.sleutel === 'loop-zo'; })[0], w);
-  waar(/vaste rustdag van zaterdag/.test(zo), zo);
+  waar(/Na de rustdag van gisteren/.test(zo), zo);
   var a = M.uitleg(w.filter(function (s) { return s.sleutel === 'kracht-a'; })[0], w);
   waar(/dezelfde dag als een rustige loop/.test(a), a);
   waar(/week 1 van 8 van Basis 1/.test(M.plekInSchema(1)), M.plekInSchema(1));
@@ -155,7 +155,7 @@ test('volgende week: afbouw volgt altijd het plan', function () {
 
 test('verplaatsen', function () {
   var w = M.maakWeek(10), ma = M.weekStart(10);
-  is(M.controleerVerplaatsing(w, 'so-w10-zwem-zo', ma).mag, false);
+  is(M.controleerVerplaatsing(w, 'so-w10-zwem-zo', ma).mag, true);
   is(M.controleerVerplaatsing(w, 'so-w10-loop-wo', M.plusDagen(ma, 5)).mag, false);
   is(M.controleerVerplaatsing(w, 'so-w10-loop-wo', M.plusDagen(ma, 9)).mag, false);
   var naarWo = M.controleerVerplaatsing(w, 'so-w10-fiets-do', M.plusDagen(ma, 2));
@@ -267,6 +267,31 @@ test('een heel korte loop krijgt geen stap van 0 minuten', function () {
   for (var m = 15; m <= 60; m += 5) ['loop-di', 'fiets-do'].forEach(function (k) { [1, 10, 18].forEach(function (w) {
     var x = M.bouwSessie(k, w, { minuten: m }); x.stappen.forEach(function (r) { var d = r.match(/ (\d+)m /); waar(d && +d[1] > 0, 'week ' + w + ' ' + k + ' ' + m + ' min: ' + r); });
   }); });
+});
+
+test('de vaste zwemtraining mag naar een andere dag, maar niet naar zaterdag', function () {
+  var week = M.maakWeek(3), z = week.filter(function (s) { return s.soort === 'vast'; })[0];
+  is(M.controleerVerplaatsing(week, z.id, M.plusDagen(M.weekStart(3), 0)).mag, true);
+  is(M.controleerVerplaatsing(week, z.id, M.plusDagen(M.weekStart(3), 5)).mag, false);
+});
+
+test('vrije dagen: de week schuift naar de dagen die overblijven', function () {
+  var gewoon = M.maakWeek(10), zelfde = M.maakWeek(10, { vrij: [5] });
+  is(zelfde.map(function (s) { return s.datum; }).join(), gewoon.map(function (s) { return s.datum; }).join(), 'zaterdag vrij is de gewone week');
+  for (var a = 0; a < 7; a++) for (var b = a; b < 7; b++) for (var c = b; c < 7; c++) [1, 10, 20, 28, 30].forEach(function (w) {
+    var vrij = [a, b, c], week = M.maakWeek(w, { vrij: vrij });
+    is(week.length, M.maakWeek(w).length, 'even veel trainingen');
+    is(M.weekTotaal(week).alles, M.weekTotaal(M.maakWeek(w)).alles, 'even veel minuten');
+    week.forEach(function (s) {
+      if (s.sport !== 'wedstrijd') waar(vrij.indexOf(M.dagVanWeek(s.datum)) < 0, 'week ' + w + ', vrij ' + vrij + ': ' + s.sleutel + ' staat op een vrije dag');
+      waar(M.weekNummer(s.datum) === w, 'blijft in de week');
+    });
+    if (w === 30) { is(M.dagVanWeek(week[week.length - 1].datum), 6, 'de wedstrijd blijft op zondag'); week.forEach(function (s) { if (s.sport !== 'wedstrijd') waar(M.dagVanWeek(s.datum) <= 4, 'niets op de dag voor de wedstrijd'); }); }
+  });
+  is(M.schoonVrij([0, 1, 2, 3, 4]).length, 3, 'hooguit drie vrije dagen'); is(M.schoonVrij(null).join(), '5');
+  is(M.controleerVerplaatsing(gewoon, 'so-w10-loop-wo', M.plusDagen(M.weekStart(10), 5), []).mag, true, 'zonder vrije dag mag zaterdag');
+  is(M.controleerVerplaatsing(gewoon, 'so-w10-loop-wo', M.weekStart(10), [0]).mag, false);
+  is(M.dagIndeling([5]).let.length, 0); waar(M.dagIndeling([5, 6]).let.length > 0, 'een krappe week geeft een waarschuwing');
 });
 
 var B = require('../bron.js');
