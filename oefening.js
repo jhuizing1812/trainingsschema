@@ -19,8 +19,8 @@
   /* Het gewricht tussen a en c (knie of elleboog). kant = welke van de twee oplossingen. Geeft ook het eindpunt terug dat haalbaar is. */
   function buig(a, c, l1, l2, kant) {
     var dx = c[0] - a[0], dy = c[1] - a[1], d = Math.sqrt(dx * dx + dy * dy) || 0.01;
-    var dd = Math.max(Math.abs(l1 - l2) + 0.5, Math.min(l1 + l2 - 0.2, d));
-    var basis = Math.atan2(dy, dx), hoek = Math.acos((l1 * l1 + dd * dd - l2 * l2) / (2 * l1 * dd));
+    var dd = Math.max(Math.abs(l1 - l2) + 0.5, Math.min(l1 + l2, d));
+    var basis = Math.atan2(dy, dx), hoek = Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + dd * dd - l2 * l2) / (2 * l1 * dd))));
     var h = basis + kant * hoek;
     return { midden: [a[0] + l1 * Math.cos(h), a[1] + l1 * Math.sin(h)], eind: [a[0] + dd * Math.cos(basis), a[1] + dd * Math.sin(basis)] };
   }
@@ -216,12 +216,17 @@
       houdingen: [met(STAAN, { heup: [86, 98], romp: 24, handN: { s: [-10, 30] }, handV: { s: [-10, 30] } }),
         { heup: [101, 52], romp: 2, voetN: [102, 110], voetV: [97, 110], teenN: [7, 6], teenV: [7, 6], handN: { s: [10, 30] }, handV: { s: [10, 30] } }] },
     'Sprong op een verhoging': { teken: zijaanzicht, soort: 'rond', vast: blok(118, 100, 46, 33),
-      tijden: [[0.3, 'power2.out'], [0.3, 'power2.in'], [0.5, 'power1.inOut'], [0.45, 'power1.inOut']], wacht: 0.35,
+      tijden: [[0.3, 'power2.out'], [0.3, 'power2.in'], [0.5, 'power1.inOut'], [0.6, 'power1.inOut'], [0.5, 'power1.inOut'], [0.45, 'power1.inOut']],
+      wacht: [0, 0.15, 0.35, 0, 0.3, 0.25], // pauze na elke stap; in de lucht en halverwege het afstappen geen pauze
       houdingen: (function () {
-        var onder = { heup: [80, 86], romp: 20, voetN: [86, VLOER], voetV: [81, VLOER], handN: { s: [-8, 32] }, handV: { s: [-8, 32] } };
-        var lucht = { heup: [106, 58], romp: 8, voetN: [116, 93], voetV: [111, 93], teenN: [8, 3], teenV: [8, 3], handN: { s: [12, 26] }, handV: { s: [12, 26] } };
-        var boven = { heup: [128, 64], romp: 10, voetN: [138, 100], voetV: [133, 100], handN: { s: [8, 32] }, handV: { s: [8, 32] } };
-        return [onder, lucht, boven, lucht];
+        var beneden = { voetN: [98, VLOER], voetV: [93, VLOER] }, opBlok = { voetN: [128, 100], voetV: [123, 100] };
+        var zak = met(beneden, { heup: [90, 88], romp: 22, handN: { s: [-10, 30] }, handV: { s: [-10, 30] } });
+        var lucht = { heup: [112, 58], romp: 8, voetN: [120, 92], voetV: [115, 92], teenN: [8, 3], teenV: [8, 3], handN: { s: [12, 26] }, handV: { s: [12, 26] } };
+        var land = met(opBlok, { heup: [118, 66], romp: 14, handN: { s: [8, 32] }, handV: { s: [8, 32] } });
+        var staOp = met(opBlok, { heup: [126, 45], romp: 3, handN: { s: [2, 41] }, handV: { s: [2, 41] } });
+        var stapAf = { heup: [110, 75], romp: 16, voetN: [128, 100], voetV: [93, VLOER], teenV: [8, 1], handN: { s: [4, 39] }, handV: { s: [4, 39] } };
+        var sta = met(beneden, { heup: [96, 73], romp: 3, handN: { s: [2, 41] }, handV: { s: [2, 41] } });
+        return [zak, lucht, land, staOp, stapAf, sta];
       })() },
     // kniebuiging
     'Goblet squat': { teken: zijaanzicht, soort: 'kracht', spul: halter,
@@ -421,11 +426,12 @@
     var svg = el('svg', { viewBox: VLAK, class: 'figuur', 'aria-hidden': 'true', focusable: 'false' });
     var zet = o.teken(o, svg), stand = { p: 0 }, t = tempoVan(o), n = o.houdingen.length;
     var lijn = gsap.timeline({ repeat: -1, paused: true, onUpdate: function () { zet(houdingOp(o, stand.p)); } });
+    var pauze = function (k) { return Array.isArray(t.wacht) ? t.wacht[k % t.wacht.length] : t.wacht; }; // de pauze na stap k
     for (var i = 0; i < n; i++) {
       var deel = t.tijden[i % t.tijden.length];
-      lijn.to(stand, { p: i + 1, duration: deel[0], ease: deel[1] }, i === 0 ? 0 : '+=' + t.wacht);
+      lijn.to(stand, { p: i + 1, duration: deel[0], ease: deel[1] }, i === 0 ? 0 : '+=' + pauze(i - 1));
     }
-    lijn.to({}, { duration: t.wacht });
+    lijn.to({}, { duration: pauze(n - 1) });
     var knop = document.createElement('button'), label = document.createElement('span');
     knop.type = 'button'; knop.className = 'figuurknop'; label.className = 'figuurlabel';
     var a = { o: o, svg: svg, lijn: lijn, speelt: !rustig, zichtbaar: !kijker, eigenKeuze: false };
