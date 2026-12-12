@@ -92,21 +92,25 @@
   function vooraanzicht(o, svg) {
     var g = el('g', {}); svg.appendChild(g);
     vloerlijn(g);
-    g.appendChild(el('rect', { class: 'ding', x: 70, y: 106, width: 60, height: 8, rx: 3 }));
-    g.appendChild(el('line', { class: 'ding-lijn', x1: 100, x2: 100, y1: 114, y2: VLOER + 3 }));
-    var kabel = el('line', { class: 'spul-dun', x1: 100, x2: 100, y1: -14, y2: 20 }); g.appendChild(kabel);
+    if (!o.band) {
+      g.appendChild(el('rect', { class: 'ding', x: 70, y: 106, width: 60, height: 8, rx: 3 }));
+      g.appendChild(el('line', { class: 'ding-lijn', x1: 100, x2: 100, y1: 114, y2: VLOER + 3 }));
+    }
+    var kabel = el('line', { class: 'spul-dun' + (o.band ? ' dikker' : ''), x1: 100, x2: 100, y1: -14, y2: 20 }); g.appendChild(kabel);
+    var kabel2 = el('line', { class: 'spul-dun dikker', x1: 100, y1: -14 }); if (o.band) g.appendChild(kabel2);
     bot(g, 'lid ver', 9)([90, 104], [86, 128]); bot(g, 'lid ver', 6.5)([86, 128], [79, 130]);
     bot(g, 'lid ver', 9)([110, 104], [114, 128]); bot(g, 'lid ver', 6.5)([114, 128], [121, 130]);
     g.appendChild(el('path', { class: 'vlak', d: 'M83 60 Q100 54 117 60 L110 106 Q100 110 90 106 Z' }));
     bot(g, 'lid', 6)([100, 60], [100, 50]); bol(g, 'vlak', 8)([100, 45]);
     var bL = bot(g, 'lid', 7.5, true), oL = bot(g, 'lid', 6.5, true), bR = bot(g, 'lid', 7.5, true), oR = bot(g, 'lid', 6.5, true);
-    var stang = el('line', { class: 'spul', x1: 50, x2: 150 }); g.appendChild(stang);
-    var hL = bol(g, 'vlak', 3.6), hR = bol(g, 'vlak', 3.6);
+    var stang = el('line', { class: 'spul', x1: 50, x2: 150 }); if (!o.band) g.appendChild(stang);
+    var hL = bol(g, o.band ? 'spul-vol' : 'vlak', 3.6), hR = bol(g, o.band ? 'spul-vol' : 'vlak', 3.6);
     return function (h) {
-      var y = h.stang, l = buig([85, 63], [66, y], MAAT.boven, MAAT.onder, -1), r = buig([115, 63], [134, y], MAAT.boven, MAAT.onder, 1);
+      var y = h.stang, uit = h.uit != null ? h.uit : 34, l = buig([85, 63], [100 - uit, y], MAAT.boven, MAAT.onder, -1), r = buig([115, 63], [100 + uit, y], MAAT.boven, MAAT.onder, 1);
       bL([85, 63], l.midden); oL(l.midden, l.eind); bR([115, 63], r.midden); oR(r.midden, r.eind); hL(l.eind); hR(r.eind);
       var sy = ((l.eind[1] + r.eind[1]) / 2).toFixed(1);
-      stang.setAttribute('y1', sy); stang.setAttribute('y2', sy); kabel.setAttribute('y2', sy);
+      if (o.band) { kabel.setAttribute('x2', l.eind[0].toFixed(1)); kabel.setAttribute('y2', l.eind[1].toFixed(1)); kabel2.setAttribute('x2', r.eind[0].toFixed(1)); kabel2.setAttribute('y2', r.eind[1].toFixed(1)); }
+      else { stang.setAttribute('y1', sy); stang.setAttribute('y2', sy); kabel.setAttribute('y2', sy); }
     };
   }
 
@@ -162,6 +166,14 @@
   function gewichtOp(deel, dx, dy, r) { return function (g) { var c = schijf(g, r); return function (j) { c([j[deel][0] + dx, j[deel][1] + dy]); }; }; }
   function kabelNaar(x, y) { return function (g) { var l = el('line', { class: 'spul-dun', x1: x, y1: y }); g.appendChild(l); var c = schijf(g, 3.5); return function (j) { l.setAttribute('x2', j.handN[0].toFixed(1)); l.setAttribute('y2', j.handN[1].toFixed(1)); c(j.handN); }; }; }
   function bandTussenVoeten(g) { var l = el('line', { class: 'spul-dun dikker' }); g.appendChild(l); return function (j) { l.setAttribute('x1', j.voetV[0].toFixed(1)); l.setAttribute('y1', (j.voetV[1] - 3).toFixed(1)); l.setAttribute('x2', j.voetN[0].toFixed(1)); l.setAttribute('y2', (j.voetN[1] - 3).toFixed(1)); }; }
+  function bandOmKnie(g) { // band net boven de knie, dwars op het bovenbeen
+    var l = el('line', { class: 'spul' }); g.appendChild(l);
+    return function (j) {
+      var dx = j.knieN[0] - j.heup[0], dy = j.knieN[1] - j.heup[1], n = Math.sqrt(dx * dx + dy * dy), px = j.heup[0] + dx * 0.8, py = j.heup[1] + dy * 0.8;
+      l.setAttribute('x1', (px - dy / n * 6.5).toFixed(1)); l.setAttribute('y1', (py + dx / n * 6.5).toFixed(1)); l.setAttribute('x2', (px + dy / n * 6.5).toFixed(1)); l.setAttribute('y2', (py - dx / n * 6.5).toFixed(1));
+    };
+  }
+  function doekOnderHiel(g) { var r = el('rect', { class: 'spul-vol', width: 20, height: 3.5, rx: 1.5, y: VLOER + 0.5 }); g.appendChild(r); return function (j) { r.setAttribute('x', (j.voetN[0] - 9).toFixed(1)); }; }
   function steun(x) { return function (g) { g.appendChild(el('line', { class: 'ding-lijn', x1: x, x2: x, y1: 40, y2: VLOER + 3 })); }; }
   function rechteLijn(g) { // hulplijn boven het lichaam: schouder, heup en hiel op één lijn
     var l = el('line', { class: 'hulplijn' }); g.appendChild(l);
@@ -205,6 +217,9 @@
       spul: function (g) { var l = el('line', { class: 'spul' }); g.appendChild(l); return function (j) { var p = j.voetN; l.setAttribute('x1', (p[0] + 12).toFixed(1)); l.setAttribute('y1', (p[1] - 20).toFixed(1)); l.setAttribute('x2', (p[0] + 1).toFixed(1)); l.setAttribute('y2', (p[1] + 12).toFixed(1)); }; },
       houdingen: [{ heup: [72, 108], romp: -32, hoofd: 14, voetN: [122, 82], voetV: [120, 84], teenN: [4, -9], teenV: [4, -9], handN: { h: [6, 4] }, handV: { h: [6, 4] } },
         { heup: [72, 108], romp: -32, hoofd: 14, voetN: [104, 92], voetV: [102, 94], teenN: [4, -9], teenV: [4, -9], handN: { h: [6, 4] }, handV: { h: [6, 4] } }] },
+    'Muurzit': { teken: zijaanzicht, soort: 'houd', vast: function (g) { g.appendChild(el('line', { class: 'ding-lijn dik', x1: 66, x2: 66, y1: 30, y2: VLOER + 2 })); },
+      houdingen: [{ heup: [78, 100], romp: 0, voetN: [109, VLOER], voetV: [105, VLOER], handN: { h: [17, -5] }, handV: { h: [17, -5] } },
+        { heup: [78, 101.5], romp: 0, voetN: [109, VLOER], voetV: [105, VLOER], handN: { h: [17, -5] }, handV: { h: [17, -5] } }] },
     // heupscharnier
     'Roemeense deadlift': { teken: zijaanzicht, soort: 'kracht', spul: gewichtInHand,
       houdingen: [met(STAAN, { heup: [100, 73], romp: 3, handN: { s: [2, 41.7] }, handV: { s: [2, 41.7] } }),
@@ -269,6 +284,7 @@
         { heup: [98, 73], romp: 2, voetN: [113, 99], voetV: [96, VLOER], teenN: [8, 4], handN: HEUP, handV: [42, 64] }] },
     // trekken
     'Lat pulldown': { teken: vooraanzicht, soort: 'trek', houdingen: [{ stang: 24 }, { stang: 61 }] },
+    'Lat pulldown met band': { teken: vooraanzicht, soort: 'trek', band: true, houdingen: [{ stang: 24, uit: 20 }, { stang: 62, uit: 36 }] },
     'Pulldown met gestrekte armen': { teken: zijaanzicht, soort: 'trek', spul: kabelNaar(168, -14),
       houdingen: [met(STAAN, { heup: [94, 74], romp: 16, handN: [136, 26], handV: [136, 26] }),
         met(STAAN, { heup: [94, 74], romp: 12, handN: [106, 82], handV: [106, 82] })] },
@@ -303,6 +319,12 @@
     'Brug op één been': { teken: zijaanzicht, soort: 'trek', elleboog: [-1, -1],
       houdingen: [{ heup: [104, 122], romp: -90, hoofd: 0, voetN: [132, VLOER], voetV: [148, 86], teenV: [4, -8], handN: [102, 128], handV: [100, 128] },
         { heup: [101, 104], romp: -118, hoofd: 28, voetN: [132, VLOER], voetV: [151, 78], teenV: [4, -8], handN: [102, 128], handV: [100, 128] }] },
+    'Brug met band': { teken: zijaanzicht, soort: 'trek', elleboog: [-1, -1], spul: bandOmKnie,
+      houdingen: [{ heup: [104, 122], romp: -90, hoofd: 0, voetN: [132, VLOER], voetV: [128, VLOER], handN: [102, 128], handV: [100, 128] },
+        { heup: [101, 104], romp: -118, hoofd: 28, voetN: [132, VLOER], voetV: [128, VLOER], handN: [102, 128], handV: [100, 128] }] },
+    'Hamstringcurl op een handdoek': { teken: zijaanzicht, soort: 'kracht', elleboog: [-1, -1], spulAchter: doekOnderHiel, tijden: [[1.4, 'power1.inOut'], [1.0, 'power2.out']],
+      houdingen: [{ heup: [100, 106], romp: -115, hoofd: 25, voetN: [128, 127], voetV: [126, 127], teenN: [3, -8], teenV: [3, -8], handN: [100, 129], handV: [98, 129] },
+        { heup: [102, 114], romp: -103, hoofd: 13, voetN: [156, 127], voetV: [154, 127], teenN: [3, -8], teenV: [3, -8], handN: [100, 129], handV: [98, 129] }] },
     // romp die niet meedraait
     'Pallof press': { teken: bovenaanzicht, soort: 'duwen', anker: 86, wacht: 0.7, houdingen: [{ ver: 78 }, { ver: 112 }] },
     // schouder

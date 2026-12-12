@@ -99,7 +99,11 @@
     'Naar buiten draaien met band': ['De kleine spieren die je schouder bij het zwemmen op zijn plek houden', 'Elleboog tegen je zij, onderarm rustig naar buiten draaien.', 'schouder', 'per arm', 'elastiek'],
     'Band uit elkaar trekken': ['Bovenrug en achterkant van je schouders', 'Band op schouderhoogte voor je, armen gestrekt. Trek hem uit elkaar tot hij je borst raakt.', 'schouder', '', 'elastiek'],
     'Y heffen': ['De spieren rond je schouderbladen', 'Lig op je buik, armen schuin naar voren. Til ze op met je duimen omhoog, zonder je rug hol te trekken.', 'schouder', '', '']
-    ,'Bulgaarse split squat': ['Kracht per been met een diepe rek in de heup', 'Achterste voet op een bank, zak recht omlaag en duw je met het voorste been omhoog.', 'bij', 'per been', 'bank'],
+    ,'Brug met band': ['Billen en de buitenkant van je heup', 'Band net boven je knieën, voeten op heupbreedte. Duw je heup omhoog en druk je knieën licht naar buiten.', 'bij', '', 'elastiek'],
+    'Hamstringcurl op een handdoek': ['Hamstrings, die bij het lopen je onderbeen afremmen', 'Op je rug, hielen op een handdoek op een gladde vloer. Til je heup op, schuif je hielen langzaam uit en trek ze weer in.', 'bij', '', 'handdoek en gladde vloer'],
+    'Muurzit': ['Beenkracht zonder beweging, voor weken waarin je benen al veel te verwerken hebben', 'Rug tegen de muur, zak tot je dijen horizontaal zijn en houd vast.', 'houd', '', 'muur'],
+    'Lat pulldown met band': ['De trekfase van je zwemslag, ook thuis te doen', 'Band hoog vast, bijvoorbeeld boven een deur. Kniel eronder en trek je handen naar je schouders, ellebogen omlaag.', 'bij', '', 'elastiek'],
+    'Bulgaarse split squat': ['Kracht per been met een diepe rek in de heup', 'Achterste voet op een bank, zak recht omlaag en duw je met het voorste been omhoog.', 'bij', 'per been', 'bank'],
     'Holle houding': ['De spanning in je romp die je bij het zwemmen vlak houdt', 'Op je rug, onderrug tegen de mat. Til je schouders en gestrekte benen een stukje van de grond en houd vast.', 'houd', '', ''],
     'Bergbeklimmer': ['Romp stil houden terwijl je benen snel bewegen', 'Steun op je handen, lichaam recht. Trek om en om een knie naar je borst.', 'houd', '', ''],
     'Zijwaarts lopen met band': ['De spieren aan de buitenkant van je heup, die je knie recht houden bij het lopen', 'Band om je enkels, knieën licht gebogen. Stap opzij en houd de band steeds op spanning.', 'bij', 'per kant', 'elastiek'],
@@ -113,7 +117,7 @@
   var PLEKKEN = {
     a: [
       { plek: 'Sprong', fasen: ['basis2', 'opbouw', 'piek'], start: 9, oef: ['Enkelsprongen', 'Squatsprong', 'Sprong op een verhoging'] },
-      { plek: 'Kniebuiging', oef: ['Goblet squat', 'Squat met stang', 'Leg press'], perFase: { basis1: 0, basis2: 1, opbouw: 2, piek: 2, afbouw: 0 } },
+      { plek: 'Kniebuiging', oef: ['Goblet squat', 'Squat met stang', 'Leg press', 'Muurzit'], perFase: { basis1: 0, basis2: 1, opbouw: 2, piek: 2, afbouw: 3 } },
       { plek: 'Heupscharnier', fasen: ['basis1', 'basis2', 'opbouw'], oef: ['Roemeense deadlift', 'Deadlift op één been'], perFase: { basis1: 0, basis2: 0, opbouw: 1 } },
       { plek: 'Eén been', fasen: ['basis1', 'basis2'], oef: ['Split squat', 'Opstap', 'Uitvalspas achteruit', 'Bulgaarse split squat'] },
       { plek: 'Kuit', oef: ['Kuitheffen op één been', 'Kuitheffen zittend'] },
@@ -121,10 +125,10 @@
       { plek: 'Heup', fasen: ['basis1', 'basis2', 'opbouw'], oef: ['Zijwaarts been heffen', 'Zijwaarts lopen met band', 'Been naar achteren met band', 'Knie heffen met band'] }
     ],
     b: [
-      { plek: 'Trekken', oef: ['Lat pulldown', 'Pulldown met gestrekte armen', 'Zwemtrek met band'] },
+      { plek: 'Trekken', oef: ['Lat pulldown', 'Pulldown met gestrekte armen', 'Zwemtrek met band', 'Lat pulldown met band'] },
       { plek: 'Roeien', fasen: ['basis1', 'basis2'], oef: ['Roeien met dumbbell', 'Zittend roeien', 'Roeien met band'] },
       { plek: 'Duwen', fasen: ['basis1', 'basis2'], oef: ['Push-up', 'Drukken boven je hoofd', 'Borstpers met band'] },
-      { plek: 'Bil', fasen: ['basis1', 'basis2'], oef: ['Hip thrust', 'Brug op één been'] },
+      { plek: 'Bil', fasen: ['basis1', 'basis2'], oef: ['Hip thrust', 'Brug op één been', 'Brug met band', 'Hamstringcurl op een handdoek'] },
       { plek: 'Romp', oef: ['Pallof press', 'Dead bug', 'Holle houding'] },
       { plek: 'Schouder', oef: ['Naar buiten draaien met band', 'Band uit elkaar trekken', 'Y heffen'] }
     ]
