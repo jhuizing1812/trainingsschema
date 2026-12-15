@@ -6,17 +6,17 @@
 <meta name="theme-color" content="#1c1c1f">
 <meta name="robots" content="noindex, nofollow">
 <title>Trainingsschema halve triatlon</title>
-<link rel="icon" href="icoon-192.png?v=18">
-<link rel="apple-touch-icon" href="icoon-180.png?v=18">
-<link rel="manifest" href="manifest.json?v=18">
+<link rel="icon" href="icoon-192.png?v=19">
+<link rel="apple-touch-icon" href="icoon-180.png?v=19">
+<link rel="manifest" href="manifest.json?v=19">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Training">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Geist+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="stijl.css?v=18">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="stijl.css?v=19">
 </head>
 <body>
 <a class="spring" href="#inhoud">Naar de inhoud</a>
@@ -27,7 +27,7 @@
       <a href="#vandaag" class="logo"><img src="logo.png" alt="Step One" width="600" height="164"></a>
       <div class="topknoppen">
         <span class="voorbeeldpil" id="voorbeeldpil" hidden>Voorbeeld</span>
-        <a href="#instellingen" class="rondknop" aria-label="Koppeling en instellingen">
+        <a href="#instellingen" class="rondknop" aria-label="Instellingen">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
         </a>
       </div>
@@ -51,13 +51,13 @@
 <main class="breed" id="inhoud">
   <div id="laden" class="laden" role="status">Gegevens ophalen…</div>
   <div id="storing" class="melding stop" role="alert" hidden></div>
+  <div id="oud" class="melding" role="status" hidden></div>
 
   <section class="blad" id="blad-vandaag" aria-labelledby="kop-vandaag"></section>
   <section class="blad" id="blad-week" aria-labelledby="kop-week"></section>
   <section class="blad" id="blad-seizoen" aria-labelledby="kop-seizoen"></section>
 
   <section class="blad" id="blad-kracht" aria-labelledby="kop-kracht">
-    <p class="etiket">Twee keer per week</p>
     <h1 id="kop-kracht">Krachttraining</h1>
     <p class="onder">Je stopt elke serie met twee of drie herhalingen over. Zo heb je er de dag erna geen last van bij het lopen of fietsen.</p>
 
@@ -94,7 +94,6 @@
   <section class="blad" id="blad-vorm" aria-labelledby="kop-vorm"></section>
 
   <section class="blad" id="blad-waarom" aria-labelledby="kop-waarom">
-    <p class="etiket">Uitleg</p>
     <h1 id="kop-waarom">Hoe het schema werkt</h1>
     <p class="onder">De grote lijn ligt vast. Elke dag en elke week past het schema zich aan op hoe het met je gaat, en jij beslist of je dat voorstel overneemt.</p>
     <div class="stapel">
@@ -104,7 +103,7 @@
       </div>
       <div class="kaart punt">
         <h3>Je week</h3>
-        <p>Het meeste train je rustig, een klein deel stevig. Per sport is er één training die telt: een stevige of een lange. Welke dagen vrij zijn kies je zelf bij Koppeling; daar plant de app nooit een training. Beenkracht staat op een dag waarop je al iets pittigs doet, zodat je rustige dagen rustig blijven.</p>
+        <p>Het meeste train je rustig, een klein deel stevig. Per sport is er één training die telt: een stevige of een lange. Welke dagen vrij zijn kies je zelf bij Instellingen; daar plant de app nooit een training. Beenkracht staat op een dag waarop je al iets pittigs doet, zodat je rustige dagen rustig blijven.</p>
       </div>
       <div class="kaart punt">
         <h3>Elke dag: hoe voel je je</h3>
@@ -124,23 +123,22 @@
         <p>Elk voorstel keur je zelf goed of af. Een training verplaatsen kan altijd; de app waarschuwt als dat botst met de rest van de week. Bij krachttraining kun je zelf een andere oefening kiezen.</p>
       </div>
     </div>
-    <p class="bron">De app is geen arts. Wanneer je stopt met trainen of hulp zoekt, staat onder <a href="#vorm">Vorm</a>.</p>
+    <p class="bron">Deze app geeft trainingsadvies en vervangt geen arts of fysiotherapeut. Een sportmedische keuring voor de start van een schema als dit is verstandig. Wanneer je stopt met trainen of hulp zoekt, staat onder <a href="#vorm">Vorm</a>.</p>
   </section>
 
   <section class="blad" id="blad-instellingen" aria-labelledby="kop-instellingen"></section>
 
   <footer>
-    <p>Deze app geeft trainingsadvies en vervangt geen arts of fysiotherapeut. Een sportmedische keuring voor de start van een schema als dit is verstandig.</p>
-    <p><a href="#waarom">Hoe het schema werkt</a> · <a href="#instellingen">Koppeling en privacy</a></p>
+    <p><a href="#waarom">Hoe het schema werkt</a> · <a href="#instellingen">Instellingen</a><span id="versie"></span></p>
   </footer>
 </main>
 
 <div id="bericht" class="bericht" role="status" aria-live="polite"></div>
 
-<script src="motor.js?v=18"></script>
-<script src="bron.js?v=18"></script>
+<script src="motor.js?v=19"></script>
+<script src="bron.js?v=19"></script>
 <script src="lib/gsap.min.js?v=3151"></script>
-<script src="oefening.js?v=18"></script>
-<script src="app.js?v=18"></script>
+<script src="oefening.js?v=19"></script>
+<script src="app.js?v=19"></script>
 </body>
 </html>

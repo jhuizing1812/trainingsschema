@@ -10,10 +10,9 @@
   var VELDEN = [
     ['vermoeidheid', 'Hoe moe ben je?', ['Fris', 'Normaal', 'Moe', 'Uitgeput']],
     ['spierpijn', 'Spierpijn?', ['Geen', 'Een beetje', 'Flink', 'Heel erg']],
-    ['slaap', 'Hoe heb je geslapen?', ['Heel goed', 'Goed', 'Matig', 'Slecht']],
-    ['stemming', 'Hoe zit je in je vel?', ['Top', 'Goed', 'Matig', 'Slecht']],
-    ['motivatie', 'Zin om te trainen?', ['Veel zin', 'Zin', 'Weinig zin', 'Geen zin']]
+    ['slaap', 'Hoe heb je geslapen?', ['Heel goed', 'Goed', 'Matig', 'Slecht']]
   ];
+  // Stemming en zin in trainen worden niet meer gevraagd. Wat er eerder is ingevuld blijft bij intervals.icu staan en telt voor die dagen nog mee.
 
   // ---------- kleine hulpjes ----------
   function h(tag, attrs, kids) {
@@ -64,6 +63,39 @@
       if (foutPlek) foutPlek.textContent = (e && e.message) || 'Dat lukte niet. Probeer het opnieuw.';
       else bericht((e && e.message) || 'Dat lukte niet.');
       throw e;
+    });
+  }
+
+  // ---------- versie ----------
+  /* Het nummer achter ?v= in de scripttag is de versie van de app; bij elke publicatie gaat het één omhoog.
+     De app vergelijkt het met wat er live staat. Is dat nieuwer, dan laadt de pagina opnieuw.
+     Een telefoon houdt een app op het beginscherm soms dagen in het geheugen: zonder deze controle blijft dan de oude versie draaien. */
+  var VERSIE = +((((document.currentScript || {}).src || '').match(/[?&]v=(\d+)/) || [0, 0])[1]);
+  var OPSLAG_HERLADEN = 'so-herladen';
+  function liveVersie() {
+    var vraag = fetch('index.html?nu=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.text() : ''; })
+      .then(function (t) { var m = t.match(/app\.js\?v=(\d+)/); return m ? +m[1] : 0; }, function () { return 0; });
+    // geen antwoord binnen vier seconden: verder met de versie die er is
+    return Promise.race([vraag, new Promise(function (klaar) { setTimeout(function () { klaar(0); }, 4000); })]);
+  }
+  function toonOud(live) {
+    var o = $('oud'); if (!o) return;
+    o.hidden = false; o.textContent = '';
+    voegToe(o, [h('strong', null, 'Er is een nieuwere versie van de app. '), 'Je gebruikt versie ' + VERSIE + ', versie ' + live + ' staat klaar. Sluit de app helemaal af en open hem opnieuw. ',
+      h('button', { class: 'tekstknop', onclick: function () { window.location.reload(); } }, 'Nu vernieuwen')]);
+  }
+  /* Geeft true als de pagina opnieuw laadt. Herladen gebeurt één keer per nieuwe versie; helpt dat niet, dan komt er een melding. */
+  function controleerVersie() {
+    if (!VERSIE) return Promise.resolve(false);
+    return liveVersie().then(function (live) {
+      if (live <= VERSIE) return false;
+      var geprobeerd = null;
+      try { geprobeerd = window.sessionStorage.getItem(OPSLAG_HERLADEN); } catch (e) { geprobeerd = String(live); }
+      if (geprobeerd === String(live)) { toonOud(live); return false; }
+      try { window.sessionStorage.setItem(OPSLAG_HERLADEN, String(live)); } catch (e) { toonOud(live); return false; }
+      window.location.reload();
+      return true;
     });
   }
 
@@ -302,7 +334,7 @@
     });
     svg.appendChild(sv('text', { x: 0, y: 58 }, '0'));
     svg.appendChild(sv('text', { x: 300, y: 58, 'text-anchor': 'end' }, M.duur(tot)));
-    if (s.stevigMin) svg.appendChild(sv('text', { x: 150, y: 58, 'text-anchor': 'middle' }, 'HOOG = STEVIG'));
+    if (s.stevigMin) svg.appendChild(sv('text', { x: 150, y: 58, 'text-anchor': 'middle' }, 'hoog = stevig'));
     return svg;
   }
 
@@ -311,7 +343,7 @@
   function sessieKaart(s, opties) {
     var week = opties.week, koppeling = opties.koppeling || {}, st = opties.voorstel ? 'komt' : statusVan(s, koppeling);
     var plek = opties.plek || 'v', id = 'meer-' + plek + '-' + s.id, open = S.open[s.id] != null ? S.open[s.id] : !!opties.open;
-    var kaart = h('div', { class: 'sessie' + (opties.voorstel ? ' voorstel' : '') + (st === 'gedaan' || st === 'ingekort' ? ' klaar' : '') + (st === 'gemist' ? ' gemist' : ''), 'data-s': s.sport });
+    var kaart = h('div', { class: 'sessie' + (opties.groot ? ' groot' : '') + (opties.voorstel ? ' voorstel' : '') + (st === 'gedaan' || st === 'ingekort' ? ' klaar' : '') + (st === 'gemist' ? ' gemist' : ''), 'data-s': s.sport });
     var meer = h('div', { class: 'meer', id: id, hidden: !open });
     var oefenHok = s.kracht ? h('div', null) : null;
     var vulOefeningen = function () { if (oefenHok && !oefenHok.firstChild) oefenHok.appendChild(oefeningenVan(s)); };
@@ -321,7 +353,7 @@
       if (nu) vulOefeningen();
     } }, [
       h('span', null, [
-        h('span', { class: 'sport' }, [s.sport === 'wedstrijd' ? 'Wedstrijd' : M.SPORT[s.sport],
+        h('span', { class: 'sport' }, [h('span', { class: 'soort' }, s.sport === 'wedstrijd' ? 'Wedstrijd' : M.SPORT[s.sport]),
           STATUS_TEKST[st][0] ? h('span', { class: 'pil ' + STATUS_TEKST[st][1] }, STATUS_TEKST[st][0]) : null,
           s.aangepast ? h('span', { class: 'pil' }, 'Aangepast') : null]),
         h('span', { class: 'titel' }, s.titel)
@@ -339,7 +371,6 @@
       meer.appendChild(h('p', { style: 'margin:10px 0 12px' }, h('a', { href: '#kracht', class: 'tekstknop', style: 'padding:0' }, 'Alle oefeningen en varianten')));
     } else meer.appendChild(h('ol', null, s.opbouw.map(function (o) { return h('li', null, o); })));
     meer.appendChild(h('div', { class: 'uitleg' }, [h('b', null, 'Waarom deze training'), h('p', null, M.uitleg(s, week))]));
-    meer.appendChild(h('div', { class: 'uitleg' }, [h('b', null, 'Waar je zit in het schema'), h('p', null, M.uitlegPlek(s))]));
     if (!opties.voorstel && s.sport !== 'wedstrijd') {
       if (s.datum <= S.vandaag) meer.appendChild(logBlok(s, koppeling, plek));
       if (s.datum >= S.vandaag && st !== 'gedaan' && st !== 'ingekort' && st !== 'gemist') { var v = verplaatsBlok(s, week, plek); if (v) meer.appendChild(v); }
@@ -485,12 +516,9 @@
     var totaal = vandaag.reduce(function (t, s) { return t + s.minuten; }, 0);
     var titel = w < 1 ? 'Nog even' : w > 30 ? 'Klaar' : !week.length ? 'Nieuwe week' : sporten.length ? sporten.join(' + ') : (isVrij(M.dagVanWeek(S.vandaag)) ? 'Vrije dag' : 'Rustdag');
     blad.appendChild(h('div', { class: 'dagkop' }, [
-      h('p', { class: 'etiket' }, datumLang(S.vandaag) + (S.naam ? ' · Hoi ' + S.naam : '')),
-      h('h1', { class: 'reus', id: 'kop-vandaag' }, titel),
-      h('div', { class: totaal ? 'dagrij' : '' }, [
-        totaal ? h('div', { class: 'dagduur' }, [h('b', null, M.duur(totaal)), h('span', null, vandaag.length === 1 ? '1 training' : vandaag.length + ' trainingen')]) : null,
-        h('p', { class: 'plek' }, w < 1 ? 'Je schema begint op ' + datumLang(M.SEIZOEN.start) + '. Je kunt week 1 alvast bekijken en in je agenda zetten.' : w <= 30 ? M.plekInSchema(w) : '')
-      ])
+      h('h1', { class: 'datum', id: 'kop-vandaag' }, Hoofd(datumLang(S.vandaag))),
+      h('p', { class: 'dagsom' }, titel + (totaal ? ' · ' + M.duur(totaal) + (vandaag.length > 1 ? ' · ' + vandaag.length + ' trainingen' : '') : '')),
+      h('p', { class: 'plek' }, w < 1 ? 'Je schema begint op ' + datumLang(M.SEIZOEN.start) + '. Je kunt week 1 alvast bekijken en in je agenda zetten.' : w <= 30 ? M.plekInSchema(w) : '')
     ]));
 
     blad.appendChild(h('h2', null, 'Hoe voel je je'));
@@ -498,7 +526,9 @@
 
     var teDoen = vandaag.filter(function (s) { var st = statusVan(s, koppeling); return st === 'vandaag'; });
     var b = M.beoordeelDag({ datum: S.vandaag, sessies: teDoen, alGedaan: vandaag.length > teDoen.length, checkin: checkinVan(S.vandaag), checkinGisteren: checkinVan(M.plusDagen(S.vandaag, -1)), welzijn: Object.keys(S.wel).map(function (k) { return S.wel[k]; }), logs: logsVanLaatsteWeken() });
-    blad.appendChild(adviesKaart(b, teDoen, week));
+    var advies = adviesKaart(b, teDoen, week), stand = standRij();
+    if (stand) advies.appendChild(stand);
+    blad.appendChild(advies);
 
     if (w >= 1 && w <= 30 && !week.length) {
       blad.appendChild(h('div', { class: 'melding' }, [h('strong', null, 'Deze week staat nog niet in je agenda. '), 'Bekijk het voorstel en zet het erin. ',
@@ -507,7 +537,7 @@
       blad.appendChild(h('div', { class: 'knoppen' }, h('a', { href: '#week', class: 'knop' }, 'Bekijk week 1')));
     } else {
       blad.appendChild(h('h2', null, vandaag.length ? 'Vandaag' : 'Vandaag geen training'));
-      if (vandaag.length) blad.appendChild(h('div', { class: 'stapel' }, vandaag.map(function (s, i) { return sessieKaart(s, { open: i === 0, week: week, koppeling: koppeling }); })));
+      if (vandaag.length) blad.appendChild(h('div', { class: 'stapel' }, vandaag.map(function (s, i) { return sessieKaart(s, { open: i === 0, groot: i === 0, week: week, koppeling: koppeling }); })));
       else blad.appendChild(h('div', { class: 'rustkaart' }, [h('strong', null, isVrij(M.dagVanWeek(S.vandaag)) ? 'Je vrije dag' : 'Rust hoort bij het schema'),
         isVrij(M.dagVanWeek(S.vandaag)) ? ['Op deze dag plant de app geen training. ', naarVrijeDagen()] : 'Van rust word je sterker: je lichaam verwerkt nu de trainingen van de afgelopen dagen.']));
       var open = week.filter(function (s) { return statusVan(s, koppeling) === 'open'; });
@@ -515,6 +545,7 @@
         blad.appendChild(h('h2', null, 'Nog invullen'));
         blad.appendChild(h('div', { class: 'stapel' }, open.map(function (s) { return sessieKaart(s, { week: week, koppeling: koppeling }); })));
       }
+      if (week.length) blad.appendChild(weekStrook(w, week, koppeling));
       var morgen = M.plusDagen(S.vandaag, 1), mw = M.weekNummer(morgen), mweek = mw === w ? week : (mw <= 30 ? sessiesVanWeek(mw) : []);
       var straks = mweek.filter(function (s) { return s.datum === morgen; });
       blad.appendChild(h('h2', null, 'Morgen'));
@@ -523,6 +554,48 @@
         ? [h('strong', null, 'Nieuwe week'), 'Het voorstel voor volgende week staat klaar onder Week.']
         : [h('strong', null, isVrij(M.dagVanWeek(morgen)) ? 'Je vrije dag' : 'Rustdag'), 'Geen training.']));
     }
+  }
+
+  /* Wat het horloge de laatste dagen mat, tegen wat voor haar normaal is. Gebruikt op Vandaag en op Vorm. */
+  function horlogeCijfers() {
+    var wel = Object.keys(S.wel).map(function (k) { return S.wel[k]; });
+    var sg = M.gemiddelde(laatste('slaapUren', 7)), rust = M.tegenNormaal(wel, S.vandaag, 'rustHr', 7), hrv = M.tegenNormaal(wel, S.vandaag, 'hrv', 7);
+    var hoog = !!rust && rust.nu >= rust.normaal + 5, laag = !!hrv && !!hrv.sd && hrv.nu < hrv.normaal - 0.5 * hrv.sd;
+    return [
+      { veld: 'slaapUren', naam: 'Slaap', kort: 'Slaap', waarde: sg ? Math.floor(sg) + ' u ' + ('0' + Math.round((sg % 1) * 60)).slice(-2) : null,
+        oordeel: sg >= 8 ? 'Genoeg' : sg >= 7 ? 'Iets kort' : 'Te weinig voor wat je traint', oordeelKort: sg >= 8 ? 'Genoeg' : sg >= 7 ? 'Iets kort' : 'Te weinig', cls: sg >= 8 ? 'goed' : sg >= 7 ? 'let' : 'stop' },
+      { veld: 'rustHr', naam: 'Rusthartslag', kort: 'Rusthartslag', waarde: rust ? String(Math.round(rust.nu)) : null,
+        oordeel: hoog ? 'Hoger dan normaal (' + Math.round(rust.normaal) + ')' : 'Normaal voor jou', oordeelKort: hoog ? 'Normaal ' + Math.round(rust ? rust.normaal : 0) : 'Normaal', cls: hoog ? 'let' : 'goed' },
+      { veld: 'hrv', naam: 'Hartslagvariatie', kort: 'Variatie', waarde: hrv ? Math.round(hrv.nu) + ' ms' : null,
+        oordeel: laag ? 'Lager dan normaal (' + Math.round(hrv.normaal) + ')' : 'Normaal voor jou', oordeelKort: laag ? 'Normaal ' + Math.round(hrv ? hrv.normaal : 0) : 'Normaal', cls: laag ? 'let' : 'goed' }
+    ];
+  }
+  /* De drie cijfers van het horloge onder het advies. Ontbreekt alles, dan komt er niets. */
+  function standRij() {
+    var lijst = horlogeCijfers().filter(function (c) { return c.waarde; });
+    if (!lijst.length) return null;
+    return h('div', { class: 'stand3' }, lijst.map(function (c) { return h('div', null, [h('span', { class: 'lbl' }, c.kort), h('b', null, c.waarde), h('span', { class: 'st ' + c.cls }, c.oordeelKort)]); }));
+  }
+  /* De week in het klein: per dag een blok per training, gevuld als hij gedaan is. Tikken gaat naar Week. */
+  function weekStrook(w, week, koppeling) {
+    var ma = M.weekStart(w), c = weekCijfers(w), perDag = [], max = 60;
+    for (var i = 0; i < 7; i++) (function (i) {
+      var d = M.plusDagen(ma, i), ss = week.filter(function (s) { return s.datum === d; });
+      max = Math.max(max, ss.reduce(function (t, s) { return t + s.minuten; }, 0)); perDag.push({ d: d, ss: ss });
+    })(i);
+    var schaal = 90 / max;
+    return h('a', { href: '#week', class: 'kaart strook', 'aria-label': 'Deze week: ' + M.duur(c.gedaan || 0) + ' van ' + M.duur(c.gepland || 0) + ' gedaan. Naar de week.' }, [
+      h('div', { class: 'strookkop' }, [h('strong', null, 'Deze week'), h('span', null, [h('b', null, M.duur(c.gedaan || 0)), ' van ' + M.duur(c.gepland || 0)])]),
+      h('div', { class: 'kolommen', 'aria-hidden': 'true' }, perDag.map(function (p, i) {
+        return h('div', { class: 'kol' + (p.d === S.vandaag ? ' nu' : '') }, [
+          h('div', { class: 'blokken' }, p.ss.length ? p.ss.map(function (s) {
+            var st = statusVan(s, koppeling);
+            return h('i', { class: st === 'gedaan' || st === 'ingekort' ? 'vol' : st === 'gemist' ? 'weg' : '', 'data-s': s.sport, style: 'height:' + Math.max(8, Math.round(s.minuten * schaal)) + 'px' });
+          }) : h('i', { class: 'leeg' })),
+          h('span', null, M.DAGKORT[i].toLowerCase())
+        ]);
+      }))
+    ]);
   }
 
   function checkinKaart() {
@@ -757,9 +830,9 @@
     M.SEIZOEN.fasen.forEach(function (f) {
       var x1 = L + (f.van - 1) * stap + 2, x2 = L + f.tot * stap - 2;
       svg.appendChild(sv('line', { x1: x1, x2: x2, y1: Bo + 22, y2: Bo + 22, stroke: 'var(--accent)', 'stroke-width': 2 }));
-      svg.appendChild(sv('text', { x: (x1 + x2) / 2, y: Bo + 35, 'text-anchor': 'middle', style: 'font-size:9px' }, f.naam.toUpperCase()));
+      svg.appendChild(sv('text', { x: (x1 + x2) / 2, y: Bo + 35, 'text-anchor': 'middle', style: 'font-size:9px' }, f.naam));
     });
-    svg.appendChild(sv('text', { x: L, y: Bo + 54 }, 'GEVULD = GEDAAN OF GEPLAND · STIPPELLIJN = PLAN VAN EEN WEEK DIE VOORBIJ IS · GEARCEERD = HERSTELWEEK'));
+    svg.appendChild(sv('text', { x: L, y: Bo + 54 }, 'Gevuld = gedaan of gepland · stippellijn = plan van een week die voorbij is · gearceerd = herstelweek'));
     blad.appendChild(h('div', { class: 'kaart schuif' }, svg));
     blad.appendChild(h('details', { class: 'alstabel' }, [h('summary', null, 'Bekijk de weken als tabel'),
       h('div', { class: 'kaart tabel' }, h('table', null, [h('thead', null, h('tr', null, ['Week', 'Begint op', 'Fase', 'Gepland', 'Gedaan'].map(function (k) { return h('th', null, k); }))), h('tbody', null, rijen)]))]));
@@ -822,19 +895,41 @@
   function tekenVorm() {
     var blad = $('blad-vorm'); blad.textContent = '';
     var nuW = huidigeWeek(), wel = Object.keys(S.wel).map(function (k) { return S.wel[k]; });
-    blad.appendChild(h('div', { class: 'bladkop' }, [h('p', { class: 'etiket' }, 'Vorm en herstel'), h('h1', { id: 'kop-vorm' }, 'Hoe gaat het')]));
-    blad.appendChild(h('p', { class: 'onder' }, 'Hier staat wat je invulde en wat je horloge mat, naast wat er gepland stond. De app vergelijkt de getallen met wat voor jou normaal is.'));
-    var slaap = laatste('slaapUren', 7), hrv = M.tegenNormaal(wel, S.vandaag, 'hrv', 7), rust = M.tegenNormaal(wel, S.vandaag, 'rustHr', 7);
+    blad.appendChild(h('div', { class: 'bladkop' }, h('h1', { id: 'kop-vorm' }, 'Hoe gaat het')));
+    blad.appendChild(h('p', { class: 'onder' }, 'Wat je invulde en wat je horloge mat, vergeleken met wat voor jou normaal is.'));
     var gepland = 0, gedaan = 0;
     for (var k = Math.max(1, nuW - 3); k <= Math.min(30, nuW); k++) { var ss = sessiesVanWeek(k), kp = koppel(ss); ss.forEach(function (s) { if (s.datum >= S.vandaag) return; gepland++; var st = statusVan(s, kp); if (st === 'gedaan' || st === 'ingekort') gedaan++; }); }
-    var tegel = function (lbl, waarde, st, cls) { return h('div', { class: 'kaart tegel' }, [h('div', { class: 'lbl' }, lbl), h('div', { class: 'w' }, waarde), h('div', { class: 'st ' + (cls || '') }, st)]); };
-    var sg = M.gemiddelde(slaap);
-    blad.appendChild(h('div', { class: 'tegels' }, [
-      sg ? tegel('Slaap, gemiddeld 7 dagen', Math.floor(sg) + ' u ' + ('0' + Math.round((sg % 1) * 60)).slice(-2), sg >= 8 ? 'Genoeg' : sg >= 7 ? 'Aan de korte kant' : 'Te weinig voor wat je traint', sg >= 8 ? 'goed' : sg >= 7 ? 'let' : 'stop') : tegel('Slaap', '-', 'Nog geen gegevens'),
-      rust ? tegel('Rusthartslag', Math.round(rust.nu), rust.nu >= rust.normaal + 5 ? 'Hoger dan normaal (' + Math.round(rust.normaal) + ')' : 'Normaal voor jou', rust.nu >= rust.normaal + 5 ? 'let' : 'goed') : tegel('Rusthartslag', '-', 'Nog geen gegevens'),
-      hrv ? tegel('Hartslagvariatie', Math.round(hrv.nu) + ' ms', hrv.nu < hrv.normaal - 0.5 * hrv.sd ? 'Lager dan normaal (' + Math.round(hrv.normaal) + ')' : 'Normaal voor jou', hrv.nu < hrv.normaal - 0.5 * hrv.sd ? 'let' : 'goed') : tegel('Hartslagvariatie', '-', 'Nog geen gegevens'),
-      gepland ? tegel('Gedaan van gepland', Math.round(gedaan / gepland * 100) + '%', gedaan + ' van ' + gepland + ' trainingen, laatste 4 weken', gedaan / gepland >= 0.8 ? 'goed' : 'let') : tegel('Gedaan van gepland', '-', 'Nog geen weken gehad')
-    ]));
+    // per cijfer: naam en oordeel, het verloop van zeven dagen, en het getal
+    var regel = function (c) {
+      var dagen = [], lo = Infinity, hi = -Infinity;
+      for (var t = 6; t >= 0; t--) { var v = (S.wel[M.plusDagen(S.vandaag, -t)] || {})[c.veld]; v = v > 0 ? v : null; dagen.push(v); if (v != null) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }
+      var span = (hi - lo) || 1;
+      return h('div', { class: 'cijfer ' + (c.waarde ? c.cls : '') }, [
+        h('div', { class: 'wat' }, [h('strong', null, c.naam), h('span', { class: 'st ' + (c.waarde ? c.cls : '') }, c.waarde ? c.oordeel : 'Nog geen gegevens')]),
+        c.waarde ? h('div', { class: 'verloop', 'aria-hidden': 'true' }, dagen.map(function (v, i) { return h('i', { class: i === 6 ? 'nu' : '', style: 'height:' + (v == null ? 3 : Math.round(8 + (v - lo) / span * 24)) + 'px' }); })) : null,
+        h('span', { class: 'w' }, c.waarde || '-')
+      ]);
+    };
+    var op = gepland ? gedaan / gepland >= 0.8 : false;
+    blad.appendChild(h('div', { class: 'kaart cijfers' }, horlogeCijfers().map(regel).concat([
+      h('div', { class: 'cijfer ' + (gepland ? (op ? 'goed' : 'let') : '') }, [
+        h('div', { class: 'wat' }, [h('strong', null, 'Trainingen'), h('span', { class: 'st ' + (gepland ? (op ? 'goed' : 'let') : '') }, gepland ? (op ? 'Op schema' : 'Minder dan gepland') + ', laatste 4 weken' : 'Nog geen weken gehad')]),
+        h('span', { class: 'w' }, gepland ? gedaan + ' / ' + gepland : '-')
+      ]),
+      h('p', { class: 'bron' }, 'De staafjes zijn de laatste 7 dagen. De laatste is vandaag.')
+    ])));
+
+    // gedaan van gepland, per week
+    var rijen = [nuW, nuW - 1, nuW - 2].filter(function (k) { return k >= 1 && k <= 30; }).map(weekCijfers).filter(function (c) { return c.gepland; });
+    if (rijen.length) {
+      blad.appendChild(h('h2', null, 'Gedaan van gepland'));
+      blad.appendChild(h('div', { class: 'kaart', style: 'padding-top:6px;padding-bottom:6px' }, rijen.map(function (c) {
+        return h('div', { class: 'voortgang' + (c.w === nuW ? ' nu' : '') }, [
+          h('div', null, [h('span', null, c.w === nuW ? 'Deze week' : 'Week van ' + M.datumKort(M.weekStart(c.w))), h('span', null, [h('b', null, M.duur(c.gedaan || 0)), ' van ' + M.duur(c.gepland)])]),
+          h('span', { class: 'spoor' }, h('i', { style: 'width:' + Math.min(100, Math.round((c.gedaan || 0) / c.gepland * 100)) + '%' }))
+        ]);
+      })));
+    }
 
     // acht weken per sport
     var weken = []; for (var w = nuW - 7; w <= nuW; w++) weken.push(weekCijfers(w));
@@ -867,7 +962,7 @@
     blad.appendChild(h('h2', null, 'Wat je de laatste twee weken invulde'));
     var raster = h('div', { class: 'gevoel kaart' }), dagen = []; for (var t = 13; t >= 0; t--) dagen.push(M.plusDagen(S.vandaag, -t));
     raster.appendChild(h('div', { class: 'regel dagen' }, [h('span', null, '')].concat(dagen.map(function (d) { return h('span', null, M.DAGKORT[M.dagVanWeek(d)].charAt(0)); }))));
-    [['vermoeidheid', 'Moe'], ['spierpijn', 'Spierpijn'], ['slaap', 'Slaap'], ['stemming', 'Stemming'], ['motivatie', 'Zin']].forEach(function (p) {
+    [['vermoeidheid', 'Moe'], ['spierpijn', 'Spierpijn'], ['slaap', 'Slaap']].forEach(function (p) {
       raster.appendChild(h('div', { class: 'regel' }, [h('span', null, p[1])].concat(dagen.map(function (d) { var v = (S.wel[d] || {})[p[0]]; return h('span', { class: 'v' + (v ? ' v' + v : ''), title: datumLang(d) }, v || '·'); }))));
     });
     blad.appendChild(raster);
@@ -885,7 +980,6 @@
     blad.appendChild(h('h2', null, 'Samenvatting om te delen'));
     var tekst = samenvatting(), vak = h('textarea', { readonly: true, rows: 8, id: 'samenvatting', 'aria-label': 'Samenvatting van de laatste vier weken' }, tekst);
     blad.appendChild(h('div', { class: 'kaart' }, [
-      h('p', { style: 'margin:0 0 12px;color:var(--zacht)' }, 'Wil je dat iemand meekijkt om het schema beter te maken? Deze samenvatting bevat alleen cijfers over je trainingen, geen aantekeningen. Jij bepaalt of je hem deelt.'),
       h('div', { class: 'veld', style: 'margin:0' }, vak),
       h('div', { class: 'knoppen' }, h('button', { type: 'button', class: 'knop stil', onclick: function () {
         var klaar = function () { bericht('Gekopieerd'); }, mis = function () { vak.focus(); vak.select(); bericht('Selecteer de tekst en kopieer hem zelf'); };
@@ -894,7 +988,7 @@
     ]));
   }
   function samenvatting() {
-    var nuW = huidigeWeek(), r = ['Samenvatting trainingsschema, ' + datumLang(S.vandaag) + ' (week ' + nuW + ' van 30, ' + M.faseVan(nuW).naam + ')', ''];
+    var nuW = huidigeWeek(), r = ['Samenvatting trainingsschema, ' + datumLang(S.vandaag) + ' (week ' + nuW + ' van 30, ' + M.faseVan(nuW).naam + ')' + (VERSIE ? ', versie ' + VERSIE + ' van de app' : ''), ''];
     for (var w = Math.max(1, nuW - 3); w <= Math.min(30, nuW); w++) {
       var c = weekCijfers(w), kp = koppel(c.sessies), st = { gedaan: 0, ingekort: 0, gemist: 0, open: 0 }, rustig = [], stevig = [];
       c.sessies.forEach(function (s) { var x = statusVan(s, kp); if (st[x] != null) st[x]++; var l = logVan(s); if (l && l.rpe) (s.rpe <= 4 ? rustig : stevig).push(l.rpe); });
@@ -904,7 +998,7 @@
         (rustig.length ? '; zwaarte rustige trainingen gemiddeld ' + komma(M.gemiddelde(rustig)) : '') + (stevig.length ? '; stevige trainingen ' + komma(M.gemiddelde(stevig)) : ''));
     }
     var g = function (veld) { var l = laatste(veld, 14); return l.length ? komma(M.gemiddelde(l)) + ' (' + l.length + ' dagen)' : 'niet ingevuld'; };
-    r.push(''); r.push('Laatste 14 dagen, schaal 1 goed tot 4 slecht: vermoeidheid ' + g('vermoeidheid') + ', spierpijn ' + g('spierpijn') + ', slaap ' + g('slaap') + ', stemming ' + g('stemming') + ', motivatie ' + g('motivatie'));
+    r.push(''); r.push('Laatste 14 dagen, schaal 1 goed tot 4 slecht: vermoeidheid ' + g('vermoeidheid') + ', spierpijn ' + g('spierpijn') + ', slaap ' + g('slaap'));
     var sl = laatste('slaapUren', 14), hr = laatste('rustHr', 14), hv = laatste('hrv', 14);
     r.push('Horloge, laatste 14 dagen: slaap ' + (sl.length ? komma(M.gemiddelde(sl)) + ' uur' : 'onbekend') + ', rusthartslag ' + (hr.length ? Math.round(M.gemiddelde(hr)) : 'onbekend') + ', hartslagvariatie ' + (hv.length ? Math.round(M.gemiddelde(hv)) : 'onbekend'));
     var pijn = 0, ziek = 0, aangepast = 0;
@@ -913,7 +1007,7 @@
     return r.join('\n');
   }
 
-  // ---------- Koppeling en privacy ----------
+  // ---------- Instellingen ----------
   /* Zelf kiezen op welke dagen nooit een training komt. De week wordt over de andere dagen verdeeld. */
   function vrijeDagenKaart(blad) {
     var nu = vrijeDagen(), fout = h('p', { class: 'foutregel', role: 'alert' }), beeld = h('div', { role: 'status' });
@@ -974,11 +1068,10 @@
   function tekenInstellingen() {
     var blad = $('blad-instellingen'); blad.textContent = '';
     var gekoppeld = S.bron.soort === 'intervals';
-    blad.appendChild(h('div', { class: 'bladkop' }, [h('p', { class: 'etiket' }, 'Koppeling en privacy'), h('h1', { id: 'kop-instellingen' }, gekoppeld ? 'Gekoppeld' : 'Koppel je gegevens')]));
+    blad.appendChild(h('div', { class: 'bladkop' }, [h('p', { class: 'etiket' }, 'Instellingen'), h('h1', { id: 'kop-instellingen' }, gekoppeld ? 'Gekoppeld' : 'Koppel je gegevens')]));
     if (gekoppeld) {
       blad.appendChild(h('div', { class: 'kaart' }, [
-        h('p', { style: 'margin:0 0 4px' }, [h('strong', null, 'De app leest en schrijft in je eigen intervals.icu-account' + (S.naam ? ' (' + S.naam + ').' : '.'))]),
-        h('p', { style: 'margin:0;color:var(--zacht)' }, 'De sleutel staat alleen in deze browser. Ontkoppel je, dan wordt hij hier gewist. Je gegevens bij intervals.icu blijven staan.'),
+        h('p', { style: 'margin:0' }, [h('strong', null, 'De app leest en schrijft in je eigen intervals.icu-account' + (S.naam ? ' (' + S.naam + ').' : '.'))]),
         h('div', { class: 'knoppen' }, [h('button', { type: 'button', class: 'knop stil', onclick: laad }, 'Gegevens opnieuw ophalen'),
           h('button', { type: 'button', class: 'knop lijn', onclick: function () { schrijf(OPSLAG_SLEUTEL, null); start(); bericht('Ontkoppeld'); } }, 'Ontkoppel')])
       ]));
@@ -1009,25 +1102,6 @@
       blad.appendChild(h('div', { class: 'knoppen' }, h('button', { type: 'button', class: 'knop lijn', onclick: function () { S.bron.opnieuw(); schrijf(OPSLAG_AFGEWEZEN, null); laad(); bericht('Voorbeeld opnieuw begonnen'); } }, 'Voorbeeld opnieuw beginnen')));
     }
     if (S.geladen) vrijeDagenKaart(blad);
-    blad.appendChild(h('h2', null, 'Je naam'));
-    var naamVeld = h('input', { id: 'naam', type: 'text', autocomplete: 'given-name', maxlength: 30, value: lees(OPSLAG_NAAM) || S.profielNaam || '' });
-    blad.appendChild(h('form', { class: 'kaart', onsubmit: function (ev) {
-      ev.preventDefault();
-      var n = naamVeld.value.trim(); schrijf(OPSLAG_NAAM, n || null); S.naam = n || S.profielNaam || '';
-      bericht(n ? 'Opgeslagen' : 'Naam gewist'); if (S.geladen) tekenVandaag();
-    } }, [h('div', { class: 'veld' }, [h('label', { for: 'naam' }, 'Hoe wil je genoemd worden?'), naamVeld,
-      h('small', null, 'Je naam staat alleen in deze browser. Na het koppelen neemt de app anders de voornaam uit je intervals.icu-profiel.')]),
-      h('button', { type: 'submit', class: 'knop stil' }, 'Bewaar')]));
-    blad.appendChild(h('h2', null, 'Wat er met je gegevens gebeurt'));
-    blad.appendChild(h('div', { class: 'kaart' }, h('ul', { class: 'regels' }, [
-      h('li', null, 'De app heeft geen eigen opslag. Alles wat je ziet komt rechtstreeks uit je eigen intervals.icu-account en gaat daar ook weer naartoe. Er zit geen server van Step One tussen.'),
-      h('li', null, 'Step One ziet je trainingen en wat je invult niet. Alleen als je zelf de samenvatting onder Vorm kopieert en doorstuurt, ziet iemand anders die cijfers.'),
-      h('li', null, 'De app schrijft drie dingen weg: de trainingen die je goedkeurt (in je agenda), wat je invult over hoe je je voelt (bij de dag) en het cijfer voor de zwaarte (bij de training).'),
-      h('li', null, ['De voorstellen komen uit vaste rekenregels. Er gaat niets naar een AI-dienst. Welke regels het zijn staat onder ', h('a', { href: '#waarom' }, 'Hoe het schema werkt'), '.']),
-      h('li', null, 'De app zelf staat bij GitHub en de lettertypen komen van Google Fonts. Beide zien daarbij je internetadres en verder niets van je gegevens.'),
-      h('li', null, 'Iedereen kan dit webadres openen, maar ziet dan alleen het voorbeeld. Jouw gegevens komen pas in beeld met jouw sleutel, en die staat alleen in jouw browser. Gebruik de app daarom niet op een apparaat dat je deelt, of ontkoppel na afloop.'),
-      h('li', null, 'Dit is geen medisch hulpmiddel. Bij twijfel over je gezondheid ga je naar de huisarts of een sportarts.')
-    ])));
   }
 
   // ---------- bladen wisselen ----------
@@ -1060,9 +1134,12 @@
   function nieuweDag() { return !!S.bron && !!S.vandaag && S.bron.vandaag() !== S.vandaag; }
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) { wegSinds = Date.now(); return; }
-    if (nieuweDag() || (S.geladen && wegSinds && Date.now() - wegSinds > 30 * 60000)) laad();
+    // Eerst kijken of er een nieuwere versie staat: dan laadt de hele pagina opnieuw en hoeft het ophalen niet meer.
+    if (nieuweDag() || (S.geladen && wegSinds && Date.now() - wegSinds > 30 * 60000)) controleerVersie().then(function (herlaadt) { if (!herlaadt) laad(); });
   });
   setInterval(function () { if (!document.hidden && S.geladen && nieuweDag()) laad(); }, 60000);
+  if (VERSIE && $('versie')) $('versie').textContent = ' · Versie ' + VERSIE;
   tekenKracht();
   start();
+  controleerVersie();
 })();
