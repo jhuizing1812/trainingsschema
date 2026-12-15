@@ -55,11 +55,11 @@ nav.tabs a{display:flex;align-items:center;justify-content:center;gap:8px;min-he
 nav.tabs a svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 nav.tabs a:hover{color:var(--inkt)}
 nav.tabs a[aria-current="page"]{background:var(--accent);color:var(--accent-inkt)}
-main{padding-bottom:56px}
+main.breed{padding-bottom:56px}
 @media (max-width:719px){
   nav.tabs{position:fixed;top:auto;bottom:max(10px,env(safe-area-inset-bottom));left:0;right:0;margin:0 auto}
   nav.tabs a{flex-direction:column;gap:2px;font-size:12px}
-  main{padding-bottom:120px}
+  main.breed{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
   .bericht{bottom:92px!important}
 }
 
@@ -150,6 +150,7 @@ section.blad>h1:first-child{margin-top:26px}
 
 /* advies */
 .advies{--sein:var(--goed);border-radius:16px;background:var(--vlak);padding:18px}
+.kaart+.advies{margin-top:12px}
 .advies.goed{--sein:var(--goed)} .advies.let{--sein:var(--let)} .advies.stop{--sein:var(--stop)} .advies.leeg{--sein:var(--zacht)}
 .advies .stand{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--sein)}
 .advies .stand::before{content:"";flex:none;width:10px;height:10px;border-radius:50%;background:var(--sein)}
