@@ -319,10 +319,10 @@
     var delen = [];
     s.stappen.forEach(function (r) { var m = r.match(/ (\d+)m (Z\d(?:-Z\d)?)/); if (m) delen.push({ min: +m[1], zone: m[2] }); });
     if (delen.length < 2) return null;
-    var hoogte = { 'Z1': 0.3, 'Z1-Z2': 0.42, 'Z2': 0.52, 'Z2-Z3': 0.66, 'Z3': 0.86 }, B2 = 300, H = 46, x = 0, tot = s.minuten;
+    var hoogte = { 'Z1': 0.3, 'Z1-Z2': 0.42, 'Z2': 0.52, 'Z2-Z3': 0.66, 'Z3': 0.86, 'Z4-Z5': 1 }, B2 = 300, H = 46, x = 0, tot = s.minuten;
     var svg = sv('svg', { class: 'profiel', viewBox: '0 0 300 60', role: 'img', 'aria-label': 'Opbouw van de training: ' + s.opbouw.join(', ') });
     delen.forEach(function (d) {
-      var b = d.min / tot * B2, hh = (hoogte[d.zone] || 0.5) * H, stevig = d.zone === 'Z3';
+      var b = d.min / tot * B2, hh = (hoogte[d.zone] || 0.5) * H, stevig = d.zone === 'Z3' || d.zone === 'Z4-Z5';
       var r = sv('rect', { x: x + 0.75, y: H - hh, width: Math.max(1, b - 1.5), height: hh, rx: 1.5, fill: 'var(--sk)' });
       if (!stevig) r.setAttribute('opacity', '0.45');
       svg.appendChild(r); x += b;
@@ -368,10 +368,49 @@
     meer.appendChild(h('div', { class: 'uitleg' }, [h('b', null, 'Waarom deze training'), h('p', null, M.uitleg(s, week))]));
     if (!opties.voorstel && s.sport !== 'wedstrijd') {
       if (s.datum <= S.vandaag) meer.appendChild(logBlok(s, koppeling, plek));
+      if (s.soort === 'test' && s.datum <= S.vandaag) meer.appendChild(testBlok(s, plek));
       if (s.datum >= S.vandaag && st !== 'gedaan' && st !== 'ingekort' && st !== 'gemist') { var v = verplaatsBlok(s, week, plek); if (v) meer.appendChild(v); }
     }
     kaart.appendChild(meer);
     return kaart;
+  }
+
+  /* De uitslag van een veldtest. Zij leest de getallen af van haar horloge of de Tacx; de app rekent er de drempel uit.
+     De uitslag staat bij de dag van de test in haar eigen aantekeningen: {t: {loop: [hartslag, km], fiets: [watt, hartslag]}}. */
+  function testBlok(s, plek) {
+    var loop = s.sport === 'loop', was = ((((S.wel[s.datum] || {}).eigen || {}).t || {})[s.sport]) || [];
+    var idA = 'test-' + plek + '-' + s.id + '-a', idB = 'test-' + plek + '-' + s.id + '-b', fout = h('p', { class: 'foutregel', role: 'alert' });
+    var veld = function (id, label, waarde, stap, hulp) {
+      return h('div', { class: 'veld' }, [h('label', { for: id }, label), h('input', { id: id, type: 'number', inputmode: 'decimal', step: stap, min: 0, value: waarde != null ? waarde : '' }), hulp ? h('small', null, hulp) : null]);
+    };
+    var getal = function (id) { var v = parseFloat(String($(id).value).replace(',', '.')); return isNaN(v) ? null : v; };
+    var uitslagVan = function (a, b) { return M.testUitslag(s.sport, loop ? { hartslag: a, km: b } : { watt: a, hartslag: b }); };
+    var u = uitslagVan(was[0], was[1]), regels = [];
+    if (u && loop) regels = [['Drempelhartslag', u.drempelHartslag + ' slagen'], u.drempelTempo ? ['Drempeltempo', u.drempelTempo + ' per km'] : null];
+    if (u && !loop) regels = [['Drempelvermogen', u.drempelVermogen + ' watt'], u.testHartslag ? ['Hartslag in de test', u.testHartslag + ' slagen'] : null];
+    var form = h('form', { class: 'log', onsubmit: function (ev) {
+      ev.preventDefault();
+      var a = getal(idA), b = getal(idB);
+      if (!uitslagVan(a, b)) { fout.textContent = loop ? 'Vul de gemiddelde hartslag van de laatste 20 minuten in, tussen 100 en 230.' : 'Vul het gemiddelde vermogen van de 20 minuten in, tussen 50 en 600 watt.'; return; }
+      doe(form.querySelector('button[type=submit]'), function () {
+        return wijzigDag(s.datum, function (d) { d.eigen.t = d.eigen.t || {}; d.eigen.t[s.sport] = [a, b]; }).then(function () { bericht('Opgeslagen'); teken(); });
+      }, fout).catch(function () {});
+    } }, [
+      h('h4', null, 'Uitslag van de test'),
+      loop ? veld(idA, 'Gemiddelde hartslag van de laatste 20 minuten', was[0], 1, 'Dat is de tweede ronde op je horloge, als je na 10 minuten op de rondeknop drukte.')
+        : veld(idA, 'Gemiddeld vermogen van de 20 minuten, in watt', was[0], 1),
+      loop ? veld(idB, 'Afstand in de 30 minuten, in kilometers', was[1], 0.01, 'Mag leeg blijven. Met de afstand rekent de app ook je drempeltempo uit.')
+        : veld(idB, 'Gemiddelde hartslag van de 20 minuten', was[1], 1, 'Mag leeg blijven.'),
+      fout,
+      h('button', { type: 'submit', class: 'knop stil' }, u ? 'Wijzig' : 'Opslaan')
+    ]);
+    if (u) {
+      form.appendChild(h('dl', { class: 'uitslag' }, regels.filter(Boolean).map(function (r) { return [h('dt', null, r[0]), h('dd', null, r[1])]; })));
+      form.appendChild(h('p', { class: 'bron' }, loop
+        ? 'Zet de drempelhartslag in intervals.icu bij de instellingen voor hardlopen. Je horloge rekent de zones daarmee uit. Het is een schatting met een marge van ongeveer 8 slagen.'
+        : 'Zet het drempelvermogen in intervals.icu bij de instellingen voor fietsen, als FTP. Het is 90 procent van je testvermogen: de gebruikelijke 95 procent valt vaak te hoog uit.'));
+    }
+    return form;
   }
 
   function keuzeRij(naam, opties, gekozen, klasse) {
@@ -463,21 +502,38 @@
     }
     function breekAf() { klaar(); doel = null; }
     var luister = function (aan) { ['pointermove', 'pointerup', 'pointercancel'].forEach(function (n, i) { window[aan ? 'addEventListener' : 'removeEventListener'](n, [beweeg, laatLos, breekAf][i]); }); };
-    var g = h('button', { type: 'button', class: 'greep', 'aria-label': 'Verplaats ' + s.titel + ' naar een andere dag', title: 'Sleep naar een andere dag',
+    function begin(x, y) {
+      document.body.classList.add('sleept'); kaart.classList.add('los');
+      document.querySelectorAll('.dag').forEach(function (d) {
+        var datum = d.id.slice(4), mag = datum >= S.vandaag && datum !== s.datum && !isVrij(M.dagVanWeek(datum));
+        d.classList.add(mag ? 'doel' : 'dicht');
+      });
+      beeld = h('div', { class: 'sleepbeeld', 'data-s': s.sport }, s.titel + ' · ' + M.duur(s.minuten));
+      document.body.appendChild(beeld); beeld.style.transform = 'translate(' + (x + 12) + 'px,' + (y - 20) + 'px)';
+      luister(true);
+    }
+    // Met de vinger begint slepen pas na even vasthouden. Een veeg over de greep is gewoon scrollen:
+    // anders versleep je een training terwijl je alleen door de week bladert.
+    var wacht = null, VASTHOUDEN = 350;
+    function stopWachten() { if (wacht) { clearTimeout(wacht); wacht = null; } }
+    var g = h('button', { type: 'button', class: 'greep', 'aria-label': 'Verplaats ' + s.titel + ' naar een andere dag', title: 'Houd vast en sleep naar een andere dag',
       onclick: function () { if (bewogen) { bewogen = false; return; } kiesInLijst(''); },
       onpointerdown: function (ev) {
         if (ev.button) return;
         bewogen = false; beginX = ev.clientX; beginY = ev.clientY;
-        document.body.classList.add('sleept'); kaart.classList.add('los');
-        document.querySelectorAll('.dag').forEach(function (d) {
-          var datum = d.id.slice(4), mag = datum >= S.vandaag && datum !== s.datum && !isVrij(M.dagVanWeek(datum));
-          d.classList.add(mag ? 'doel' : 'dicht');
-        });
-        beeld = h('div', { class: 'sleepbeeld', 'data-s': s.sport }, s.titel + ' · ' + M.duur(s.minuten));
-        document.body.appendChild(beeld); beeld.style.transform = 'translate(' + (ev.clientX + 12) + 'px,' + (ev.clientY - 20) + 'px)';
-        luister(true);
-      }
+        if (ev.pointerType === 'mouse') { begin(ev.clientX, ev.clientY); return; } // met de muis meteen
+        stopWachten();
+        wacht = setTimeout(function () {
+          wacht = null; begin(beginX, beginY);
+          try { if (navigator.vibrate) navigator.vibrate(10); } catch (e) { /* trillen is een extraatje */ }
+        }, VASTHOUDEN);
+      },
+      onpointermove: function (ev) { if (wacht && Math.abs(ev.clientX - beginX) + Math.abs(ev.clientY - beginY) > 8) stopWachten(); },
+      onpointerup: stopWachten, onpointercancel: stopWachten, onpointerleave: stopWachten,
+      oncontextmenu: function (ev) { ev.preventDefault(); } // lang indrukken opent anders een menu
     }, (function () { var i = sv('svg', { viewBox: '0 0 14 22', 'aria-hidden': 'true' }); [[4, 4], [10, 4], [4, 11], [10, 11], [4, 18], [10, 18]].forEach(function (p) { i.appendChild(sv('circle', { cx: p[0], cy: p[1], r: 1.7 })); }); return i; })());
+    // Tijdens het slepen mag de pagina niet meescrollen; daarvoor en daarna wel.
+    g.addEventListener('touchmove', function (ev) { if (beeld && ev.cancelable) ev.preventDefault(); }, { passive: false });
     return g;
   }
   function verplaatsBlok(s, week, plek) {

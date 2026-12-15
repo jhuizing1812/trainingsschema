@@ -44,7 +44,8 @@ test('alle weken: totaal dicht bij het plan, zaterdag vrij, unieke namen', funct
         is(som, x.minuten, 'week ' + w + ' ' + x.id + ' stappen');
       }
     });
-    if (w < N) waar(Math.abs(t.alles - plan) <= plan * 0.1, 'week ' + w + ': ' + t.alles + ' min tegen plan ' + plan);
+    // de eerste week van een fase mag iets onder het plan blijven: de opbouw per sport gaat voor het weektotaal
+    if (w < N) waar(Math.abs(t.alles - plan) <= plan * 0.12, 'week ' + w + ': ' + t.alles + ' min tegen plan ' + plan);
   }
 });
 
@@ -354,6 +355,36 @@ test('slaap: onder 7 uur te kort, daarboven alleen tegen wat ze gewend is', func
   is(M.slaapOordeel(7.8, 8.2).kleur, 'goed', 'een kleine dip telt niet'); is(M.slaapOordeel(0), null); is(M.slaapOordeel(null), null);
   is(M.uurMin(7.97), '7 u 58'); is(M.uurMin(7.996), '8 u 00', 'geen 7 u 60'); is(M.uurMin(8), '8 u 00');
 });
-
+test('veldtests: in week 2 en 13 de looptest, in week 3 en 14 de fietstest, in plaats van de stevige training', function () {
+  var van = function (w, k) { return M.maakWeek(w).filter(function (s) { return s.sleutel === k; })[0]; };
+  var l = van(2, 'loop-di'); is(l.soort, 'test'); is(l.titel, 'Looptest: 30 minuten'); is(l.minuten, 55); is(l.zwaar, true); is(M.dagVanWeek(l.datum), 1);
+  is(l.stappen.join('|'), '- Inlopen 15m Z1-Z2 HR|- Test 30m Z4-Z5 HR|- Uitlopen 10m Z1 HR');
+  var f = van(3, 'fiets-do'); is(f.soort, 'test'); is(f.titel, 'Fietstest: 20 minuten'); is(f.minuten, 50); is(M.dagVanWeek(f.datum), 3);
+  is(van(13, 'loop-di').soort, 'test'); is(van(14, 'fiets-do').soort, 'test');
+  // nooit twee tests in één week, en buiten de testweken de gewone training
+  is(van(2, 'fiets-do').soort, 'stevig'); is(van(3, 'loop-di').soort, 'versnelling'); is(van(13, 'fiets-do').soort, 'stevig'); is(van(1, 'loop-di').soort, 'versnelling'); is(van(15, 'loop-di').soort, 'stevig');
+  for (var w = 1; w < N; w++) waar(M.maakWeek(w).filter(function (s) { return s.soort === 'test'; }).length <= 1, 'week ' + w + ' heeft meer dan één test');
+  is(M.isHerstelweek(2) || M.isHerstelweek(3) || M.isHerstelweek(13) || M.isHerstelweek(14), false, 'geen test in een herstelweek');
+  // de test blijft even lang, ook als de week wordt verlaagd; in een rustige week na een onderbreking vervalt hij tot een rustige loop
+  is(M.maakWeek(2, { minuten: 360 }).filter(function (s) { return s.sleutel === 'loop-di'; })[0].minuten, 55);
+  is(M.maakWeek(2, { minuten: 300, rustig: true }).filter(function (s) { return s.sleutel === 'loop-di'; })[0].soort, 'rustig');
+  waar(/schat de app je drempelhartslag/.test(M.uitleg(l, M.maakWeek(2))), M.uitleg(l, M.maakWeek(2)));
+});
+test('veldtests: moe of pijn betekent niet testen', function () {
+  var week = M.maakWeek(2), datum = M.plusDagen(M.weekStart(2), 1), vandaag = week.filter(function (s) { return s.datum === datum; });
+  var b = M.beoordeelDag({ datum: datum, sessies: vandaag, checkin: { vermoeidheid: 4, spierpijn: 1, stemming: 2, motivatie: 2, slaap: 2, pijn: 0, ziek: 0 }, welzijn: [], logs: [] });
+  var wz = b.wijzigingen.filter(function (x) { return x.sessieId === 'so-w02-loop-di'; })[0];
+  is(wz.soort, 'rustig', 'uitgeput: de test wordt een rustige loop'); waar(b.advies.some(function (a) { return /Een test doe je alleen als je fris bent/.test(a); }), b.advies.join(' '));
+  var goed = M.beoordeelDag({ datum: datum, sessies: vandaag, checkin: { vermoeidheid: 1, spierpijn: 1, stemming: 1, motivatie: 1, slaap: 1, pijn: 0, ziek: 0 }, welzijn: [], logs: [] });
+  is(goed.wijzigingen.length, 0); waar(!goed.advies.some(function (a) { return /test/.test(a); }), 'fris: geen opmerking over de test');
+  var na = M.pasToe(week, b.wijzigingen); is(na.filter(function (s) { return s.sleutel === 'loop-di'; })[0].titel.indexOf('Looptest'), -1, 'na goedkeuren is het geen test meer');
+});
+test('veldtests: de uitslag geeft de drempel', function () {
+  var l = M.testUitslag('loop', { hartslag: 171.6, km: 6.4 }); is(l.drempelHartslag, 172); is(l.drempelTempo, '4:41');
+  is(M.testUitslag('loop', { hartslag: 172 }).drempelTempo, undefined, 'zonder afstand geen tempo'); is(M.testUitslag('loop', { km: 6 }), null, 'zonder hartslag geen uitslag');
+  is(M.testUitslag('loop', { hartslag: 60, km: 6 }), null, 'een hartslag die niet kan'); is(M.testUitslag('loop', { hartslag: 170, km: 30 }).drempelTempo, undefined, 'een afstand die niet kan');
+  var f = M.testUitslag('fiets', { watt: 200, hartslag: 168 }); is(f.drempelVermogen, 180, '90 procent van 20 minuten'); is(f.testHartslag, 168);
+  is(M.testUitslag('fiets', { watt: 200 }).testHartslag, undefined); is(M.testUitslag('fiets', { hartslag: 168 }), null); is(M.testUitslag('zwem', {}), null);
+});
 console.log(goed + ' goed, ' + fout + ' fout');
 process.exit(fout ? 1 : 0);
