@@ -134,8 +134,8 @@
   IntervalsBron.prototype.vandaag = function () { return M.naarIso(new Date()); };
 
   // ---------- voorbeeld ----------
-  var VOORBEELD_VANDAAG = '2026-12-30'; // woensdag in week 3
-  var OPSLAG = 'so-voorbeeld-2';
+  var VOORBEELD_VANDAAG = M.plusDagen(M.SEIZOEN.start, 16); // woensdag in week 3
+  var OPSLAG = 'so-voorbeeld-3'; // nieuw nummer bij een andere startdatum: oude voorbeeldgegevens kloppen dan niet meer
   function willekeur(zaad) { var s = zaad; return function () { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
 
   function maakVoorbeeld() {
