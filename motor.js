@@ -109,7 +109,7 @@
     'Band uit elkaar trekken': ['Bovenrug en achterkant van je schouders', 'Band op schouderhoogte voor je, armen gestrekt. Trek hem uit elkaar tot hij je borst raakt.', 'schouder', '', 'elastiek'],
     'Y heffen': ['De spieren rond je schouderbladen', 'Lig op je buik, armen schuin naar voren. Til ze op met je duimen omhoog, zonder je rug hol te trekken.', 'schouder', '', '']
     ,'Kopenhagen-plank': ['De binnenkant van je bovenbeen en de zijkant van je romp', 'Zijplank met je bovenste been op een bank. Til je heup op tot je lichaam recht is en houd vast.', 'houd', 'per kant', 'bank'],
-    'Monsterloop met band': ['De buitenkant van je heup, bij elke stap', 'Band om je enkels, knieën licht gebogen. Stap om en om schuin naar voren en houd de band op spanning.', 'bij', 'per kant', 'elastiek'],
+    'Monsterloop met band': ['De buitenkant van je heup, bij elke stap', 'Band om je enkels, knieën licht gebogen. Stap om en om schuin naar voren, met je voeten steeds breed. Houd de band op spanning en loop net zo terug.', 'bij', 'per kant', 'elastiek'],
     'Squat met band om de knieën': ['Leert je knieën recht boven je voeten te houden', 'Band net boven je knieën. Zak in een squat en druk je knieën licht naar buiten tegen de band.', 'hoofd', '', 'elastiek'],
     'Leg press op één been': ['Zware beenkracht per been, zoals je ook trapt en afzet', 'Eén voet midden op de plaat, de andere op de grond. Laat rustig komen en duw uit.', 'hoofd', 'per been', 'apparaat'],
     'Afstap van een trede': ['Controle over je knie bij het landen, zoals bij elke loopstap', 'Sta op één been op een trede. Zak langzaam tot je andere hiel de grond aantikt en kom terug.', 'bij', 'per been', 'traptrede of bank'],

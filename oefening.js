@@ -122,6 +122,67 @@
     };
   }
 
+  /* Staand van voren gezien, met diepte: voor lopen met een band om de enkels. Punten zijn [opzij, hoogte, naar voren] in de ruimte
+     en worden daarna op het scherm gezet: wat dichterbij komt wordt groter en staat lager. Zo wijst een gebogen knie naar voren
+     in plaats van naar buiten. h = {x, z: het midden van het lijf, L en R: de voeten} */
+  function staandVanVoren(o, svg) {
+    var g = el('g', {}); svg.appendChild(g);
+    var AFSTAND = 200, OOG = 90, HEUPHOOGTE = 48;
+    function maat(z) { return AFSTAND / (AFSTAND - z); }
+    function scherm(p) { var s = maat(p[2]); return [100 + p[0] * s, 36 + (OOG - p[1]) * s]; }
+    if (o.vast) o.vast(g, scherm, maat);
+    var schaduw = ['L', 'R'].map(function () { var e = el('ellipse', { class: 'schaduw' }); g.appendChild(e); return e; });
+    function lid(breed, rand) { var zet = bot(g, 'lid', breed, rand), l = g.lastChild, r = rand ? l.previousSibling : null;
+      return function (a, b) { var s = maat((a[2] + b[2]) / 2); l.setAttribute('stroke-width', (breed * s).toFixed(1)); if (r) r.setAttribute('stroke-width', (breed * s + 4.5).toFixed(1)); zet(scherm(a), scherm(b)); }; }
+    var been = ['L', 'R'].map(function () { return { scheen: lid(7.5), voet: lid(7), dij: lid(11) }; });
+    var band = el('line', { class: 'spul-dun dikker' }); g.appendChild(band);
+    var nek = lid(6), lijf = el('path', { class: 'vlak' }); g.appendChild(lijf);
+    var hoofd = el('circle', { class: 'vlak' }); g.appendChild(hoofd);
+    var arm = ['L', 'R'].map(function () {
+      var boven = lid(7.5, true), bovenLijn = g.lastChild, onder = lid(6.5, true);
+      g.insertBefore(g.lastChild.previousSibling, bovenLijn); // beide randen onder de arm, anders lijkt de elleboog doorgesneden
+      return { boven: boven, onder: onder, hand: bol(g, 'vlak', 3.6) };
+    });
+    return function (h) {
+      var enkel = [];
+      ['L', 'R'].forEach(function (k, i) {
+        var kant = i ? 1 : -1, v = h[k], heup = [h.x + kant * 7, HEUPHOOGTE, h.z - 3], dx = v[0] - heup[0], dy = v[1] - heup[1], dz = v[2] - heup[2];
+        var d = Math.min(57.5, Math.sqrt(dx * dx + dy * dy + dz * dz)), u = [dx / d, dy / d, dz / d];
+        var langs = (MAAT.dij * MAAT.dij + d * d - MAAT.scheen * MAAT.scheen) / (2 * d), uit = Math.sqrt(Math.max(0, MAAT.dij * MAAT.dij - langs * langs));
+        // de knie buigt naar voren, in de richting van de tenen
+        var n = [kant * 0.12, 0, 1], in1 = n[0] * u[0] + n[2] * u[2], w = [n[0] - in1 * u[0], -in1 * u[1], n[2] - in1 * u[2]], lw = Math.sqrt(w[0] * w[0] + w[1] * w[1] + w[2] * w[2]);
+        var knie = [0, 1, 2].map(function (a) { return heup[a] + u[a] * langs + w[a] / lw * uit; });
+        been[i].scheen(knie, v); been[i].dij(heup, knie); been[i].voet(v, [v[0] + kant * 2.5, v[1] - 1, v[2] + 9]);
+        enkel.push(scherm([v[0] + kant * 3, v[1] + 5, v[2]]));
+        var sch = scherm([v[0], -3, v[2] + 4]), m = maat(v[2]); schaduw[i].setAttribute('cx', sch[0].toFixed(1)); schaduw[i].setAttribute('cy', sch[1].toFixed(1)); schaduw[i].setAttribute('rx', (9 * m).toFixed(1)); schaduw[i].setAttribute('ry', (2.6 * m).toFixed(1));
+      });
+      band.setAttribute('x1', enkel[0][0].toFixed(1)); band.setAttribute('y1', enkel[0][1].toFixed(1)); band.setAttribute('x2', enkel[1][0].toFixed(1)); band.setAttribute('y2', enkel[1][1].toFixed(1));
+      // het lijf leunt licht naar voren, de handen staan in de zij
+      var zs = h.z + 5, ys = HEUPHOOGTE + 35, P = function (x, y, z) { return scherm([h.x + x, y, z]).map(function (c) { return c.toFixed(1); }).join(' '); };
+      lijf.setAttribute('d', 'M' + P(-16, ys - 1, zs) + ' Q' + P(0, ys + 5, zs) + ' ' + P(16, ys - 1, zs) + ' L' + P(11, HEUPHOOGTE - 2, h.z) + ' Q' + P(0, HEUPHOOGTE - 7, h.z) + ' ' + P(-11, HEUPHOOGTE - 2, h.z) + ' Z');
+      nek([h.x, ys, zs], [h.x, ys + 10, zs + 1]);
+      var hp = scherm([h.x, ys + 15, zs + 2]); hoofd.setAttribute('cx', hp[0].toFixed(1)); hoofd.setAttribute('cy', hp[1].toFixed(1)); hoofd.setAttribute('r', (8 * maat(zs)).toFixed(1));
+      [-1, 1].forEach(function (kant, i) {
+        var s = [h.x + kant * 15.5, ys - 3, zs], hand = [h.x + kant * 11, HEUPHOOGTE + 5, h.z + 4], e = [h.x + kant * 27, ys - 20, h.z - 2];
+        arm[i].boven(s, e); arm[i].onder(e, hand); arm[i].hand(scherm(hand));
+      });
+    };
+  }
+  /* Een rij stappen voor staandVanVoren: elke stap is optillen en neerzetten, en het lijf schuift mee naar het midden van de voeten.
+     stappen = [[voet, opzij, naar voren], ...]; aan het eind staan de voeten weer waar ze begonnen. */
+  function stappenreeks(begin, stappen, binnen) {
+    var nu = { L: begin.L.slice(), R: begin.R.slice() }, uit = [];
+    function houding() { return { x: (nu.L[0] + nu.R[0]) / 2, z: (nu.L[2] + nu.R[2]) / 2, L: nu.L.slice(), R: nu.R.slice() }; }
+    uit.push(houding());
+    stappen.forEach(function (st, i) {
+      var k = st[0], van = nu[k], naar = [st[1], 0, st[2]], voor = houding();
+      nu[k] = naar; var na = houding(), half = { x: (voor.x + na.x) / 2, z: (voor.z + na.z) / 2, L: nu.L.slice(), R: nu.R.slice() };
+      half[k] = [(van[0] + naar[0]) / 2 + (k === 'L' ? 1 : -1) * (binnen || 0), 5, (van[2] + naar[2]) / 2];
+      uit.push(half); if (i < stappen.length - 1) uit.push(na);
+    });
+    return uit;
+  }
+
   /* Van boven gezien: voor oefeningen met een band of kabel die opzij trekt. Het figuur kijkt naar beneden in beeld. */
   function bovenaanzicht(o, svg) {
     var g = el('g', {}); svg.appendChild(g);
@@ -192,6 +253,12 @@
     };
   }
   function doekOnderHiel(g) { var r = el('rect', { class: 'spul-vol', width: 20, height: 3.5, rx: 1.5, y: VLOER + 0.5 }); g.appendChild(r); return function (j) { r.setAttribute('x', (j.voetN[0] - 9).toFixed(1)); }; }
+  function loopvloer(g) { vloerlijn(g); }
+  function loopbaan(g, scherm) { // een strook vloer die naar achteren smaller wordt, zodat je ziet dat het figuur naar voren loopt
+    var p = function (x, z) { return scherm([x, -4, z]).map(function (c) { return c.toFixed(1); }).join(' '); };
+    [-1, 1].forEach(function (k) { g.appendChild(el('path', { class: 'vloer', fill: 'none', d: 'M' + p(k * 46, 14) + ' L' + p(k * 46, -80) })); });
+    [14, -10, -34, -58, -80].forEach(function (z) { g.appendChild(el('path', { class: 'vloer', fill: 'none', d: 'M' + p(-46, z) + ' L' + p(46, z) })); });
+  }
   function steun(x) { return function (g) { g.appendChild(el('line', { class: 'ding-lijn', x1: x, x2: x, y1: 40, y2: VLOER + 3 })); }; }
   function rechteLijn(g) { // hulplijn boven het lichaam: schouder, heup en hiel op één lijn
     var l = el('line', { class: 'hulplijn' }); g.appendChild(l);
@@ -316,18 +383,14 @@
     'Schelp': { teken: zijaanzicht, soort: 'trek', elleboog: [-1, 1], knie: [-1, 1],
       houdingen: [{ heup: [106, 119], romp: -90, knieN: [136, 122], knieV: [136, 126], voetN: [116, 128], voetV: [116, 130], teenN: [-7, 2], teenV: [-7, 2], handN: { h: [-2, -7] }, handV: [36, 124] },
         { heup: [106, 119], romp: -90, knieN: [132, 104], knieV: [136, 126], voetN: [116, 128], voetV: [116, 130], teenN: [-7, 2], teenV: [-7, 2], handN: { h: [-2, -7] }, handV: [36, 124] }] },
-    'Monsterloop met band': { teken: zijaanzicht, soort: 'rond', voor: true, knie: [-1, 1], elleboog: [-1, 1], spul: bandTussenVoeten, tijden: [[0.55, 'power1.inOut']], wacht: 0.12,
-      houdingen: (function () {
-        var b = { romp: 0, teenN: [6, 1], teenV: [-6, 1], handN: { h: [13, -6] }, handV: { h: [-13, -6] } };
-        var smal = met(b, { heup: [100, 80], voetN: [109, VLOER], voetV: [91, VLOER] });
-        return [smal, met(b, { heup: [105, 82], voetN: [127, VLOER], voetV: [91, VLOER] }), smal, met(b, { heup: [95, 82], voetN: [109, VLOER], voetV: [73, VLOER] })];
-      })() },
-    'Zijwaarts lopen met band': { teken: zijaanzicht, soort: 'rond', voor: true, knie: [-1, 1], elleboog: [-1, 1], spul: bandTussenVoeten, tijden: [[0.6, 'power1.inOut']], wacht: 0.15,
-      houdingen: (function () {
-        var b = { romp: 0, teenN: [6, 1], teenV: [-6, 1], handN: { h: [13, -6] }, handV: { h: [-13, -6] } };
-        return [met(b, { heup: [92, 80], voetN: [102, VLOER], voetV: [82, VLOER] }), met(b, { heup: [100, 82], voetN: [122, VLOER], voetV: [82, VLOER] }),
-          met(b, { heup: [112, 80], voetN: [122, VLOER], voetV: [102, VLOER] }), met(b, { heup: [104, 82], voetN: [122, VLOER], voetV: [82, VLOER] })];
-      })() },
+    // schuin naar voren, met de voeten steeds breed; daarna net zo terug
+    'Monsterloop met band': { teken: staandVanVoren, soort: 'rond', vast: loopbaan, tijden: [[0.32, 'power1.in'], [0.32, 'power1.out']], wacht: [0, 0.12],
+      houdingen: stappenreeks({ L: [-19, 0, -62], R: [19, 0, -62] },
+        [['R', 22, -40], ['L', -22, -18], ['R', 22, 4], ['L', -19, 4], ['R', 22, -18], ['L', -22, -40], ['R', 19, -62], ['L', -19, -62]], 7) },
+    // opzij: de voorste voet stapt uit, de andere sluit half aan zodat de band strak blijft; twee stappen heen en twee terug
+    'Zijwaarts lopen met band': { teken: staandVanVoren, soort: 'rond', vast: loopvloer, tijden: [[0.3, 'power1.in'], [0.3, 'power1.out']], wacht: [0, 0.1],
+      houdingen: stappenreeks({ L: [-45, 0, 0], R: [-21, 0, 0] },
+        [['R', 0, 0], ['L', -23, 0], ['R', 22, 0], ['L', -1, 0], ['L', -23, 0], ['R', 0, 0], ['L', -45, 0], ['R', -21, 0]]) },
     'Been naar achteren met band': { teken: zijaanzicht, soort: 'trek', spul: bandTussenVoeten, vast: steun(140),
       houdingen: [{ heup: [100, 73], romp: 6, voetN: [102, VLOER], voetV: { been: [94, 55] }, teenV: [8, 2], handN: [138, 60], handV: [138, 60] },
         { heup: [100, 73], romp: 12, voetN: [102, VLOER], voetV: { been: [131, 57] }, teenV: [6, 6], handN: [138, 60], handV: [138, 60] }] },
