@@ -339,6 +339,9 @@ footer a{color:var(--inkt);text-underline-offset:3px}
 .figuur .vlak{fill:var(--inkt)}
 .figuur .vlak.ver{fill:#6f6f78}
 .figuur .vlak.omlijnd{stroke:var(--papier);stroke-width:2.5}
+.figuur .lijf{stroke:var(--inkt);stroke-linejoin:round}
+.figuur .matje{fill:rgba(255,255,255,.06)}
+.figuur .ding.boven{fill:#45454c}
 .figuur .schaduw{fill:#000;opacity:.4}
 .figuur .vloer{stroke:var(--lijn);stroke-width:1.5}
 .figuur .ding{fill:var(--vlak2)}
