@@ -99,8 +99,19 @@
   };
   function fout(code, tekst, status) { var e = new Error(tekst); e.code = code; e.status = status || 0; return e; }
 
+  /* De hartslagzones per sport zoals ze bij intervals.icu staan: {loop: {drempel, grenzen: [bovengrens per zone]}, fiets: {...}}.
+     Het horloge gebruikt dezelfde zones. Staan ze er niet (of heet het veld anders), dan blijft het leeg en toont de app geen slagen. */
+  function vormZones(a) {
+    var uit = {};
+    ((a && (a.sportSettings || a.sport_settings)) || []).forEach(function (s) {
+      var grenzen = Array.isArray(s.hr_zones) ? s.hr_zones.filter(function (x) { return x > 0; }) : [];
+      if (!grenzen.length) return;
+      (s.types || []).forEach(function (t) { var sp = TYPE_NAAR_SPORT[t]; if ((sp === 'loop' || sp === 'fiets') && !uit[sp]) uit[sp] = { drempel: s.lthr > 0 ? Math.round(s.lthr) : null, grenzen: grenzen }; });
+    });
+    return uit;
+  }
   IntervalsBron.prototype.sporter = function () {
-    return this.vraag('GET', '/athlete/0').then(function (a) { return { id: a.id, naam: a.firstname || String(a.name || '').split(' ')[0] || '' }; });
+    return this.vraag('GET', '/athlete/0').then(function (a) { return { id: a.id, naam: a.firstname || String(a.name || '').split(' ')[0] || '', zones: vormZones(a) }; });
   };
   IntervalsBron.prototype.activiteiten = function (van, tot) {
     return this.vraag('GET', '/athlete/0/activities?oldest=' + van + '&newest=' + tot + 'T23:59:59&fields=id,start_date_local,type,moving_time,elapsed_time,icu_rpe,icu_training_load,name').then(function (l) { return (l || []).map(vormActiviteit); });
@@ -187,7 +198,7 @@
   VoorbeeldBron.prototype.opnieuw = function () { try { root.localStorage.removeItem(OPSLAG); } catch (e) { /* niets */ } this.d = maakVoorbeeld(); };
   function klaar(x) { return new Promise(function (ok) { setTimeout(function () { ok(x); }, 120); }); }
   function tussen(d, van, tot) { return d >= van && d <= tot; }
-  VoorbeeldBron.prototype.sporter = function () { return klaar({ id: 'voorbeeld', naam: '' }); };
+  VoorbeeldBron.prototype.sporter = function () { return klaar({ id: 'voorbeeld', naam: '', zones: { loop: { drempel: 172, grenzen: [146, 153, 162, 170, 175, 182, 195] }, fiets: { drempel: 165, grenzen: [134, 147, 154, 163, 168, 175, 190] } } }); };
   VoorbeeldBron.prototype.activiteiten = function (van, tot) { return klaar(this.d.activiteiten.filter(function (a) { return tussen(a.datum, van, tot); })); };
   VoorbeeldBron.prototype.welzijn = function (van, tot) {
     var w = this.d.welzijn;
@@ -217,5 +228,5 @@
   VoorbeeldBron.prototype.vandaag = function () { return VOORBEELD_VANDAAG; };
 
   return { IntervalsBron: IntervalsBron, VoorbeeldBron: VoorbeeldBron, leesOpmerking: leesOpmerking, maakOpmerking: maakOpmerking,
-    beschrijving: beschrijving, vormActiviteit: vormActiviteit, vormWelzijn: vormWelzijn, vormAfspraak: vormAfspraak, welzijnNaarApi: welzijnNaarApi };
+    beschrijving: beschrijving, vormZones: vormZones, vormActiviteit: vormActiviteit, vormWelzijn: vormWelzijn, vormAfspraak: vormAfspraak, welzijnNaarApi: welzijnNaarApi };
 });
