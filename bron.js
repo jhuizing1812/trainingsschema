@@ -64,8 +64,8 @@
   }
   /* De tekst die bij de training in de agenda en op het horloge komt. */
   function beschrijving(sessie, uitleg) {
-    var r = ['Doel: ' + sessie.doel, 'Gevoel: ' + sessie.gevoel], richt = M.richtVan(sessie);
-    if (richt.length) r.push((sessie.sport === 'loop' ? 'Tempo per km: ' : 'Binnen, in watt: ') + richt.map(function (x) { return x.naam + ' ' + x.tekst; }).join(', '));
+    var r = ['Doel: ' + sessie.doel].concat(sessie.gevoel ? ['Let op: ' + sessie.gevoel] : []), richt = M.richtVan(sessie);
+    if (richt.length) r.push((sessie.sport === 'loop' ? 'Per km: ' : 'Binnen, in watt: ') + richt.map(function (x) { return x.naam + ' ' + x.tekst; }).join(', '));
     if (sessie.moment) r.push('Wanneer: ' + sessie.moment);
     r.push('');
     sessie.opbouw.forEach(function (o, i) { r.push((i + 1) + '. ' + o); });

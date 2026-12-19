@@ -436,7 +436,7 @@
     });
     svg.appendChild(sv('text', { x: 0, y: 58 }, '0'));
     svg.appendChild(sv('text', { x: 300, y: 58, 'text-anchor': 'end' }, M.duur(tot)));
-    if (s.stevigMin) svg.appendChild(sv('text', { x: 150, y: 58, 'text-anchor': 'middle' }, 'hoog = stevig'));
+    if (s.stevigMin) svg.appendChild(sv('text', { x: 150, y: 58, 'text-anchor': 'middle' }, 'hoog = intensief'));
     return svg;
   }
 
@@ -479,9 +479,9 @@
     kaart.appendChild(h('div', { class: 'kopregel' }, [sleepbaar ? greep(s, week, kaart) : null, knop]));
     var p = profiel(s); if (p) meer.appendChild(p);
     var richt = M.richtVan(s);
-    if (richt.length) meer.appendChild(h('p', { class: 'bron', style: 'margin:0 0 6px;color:var(--inkt)' }, (s.sport === 'loop' ? 'Tempo per km: ' : 'Binnen, in watt: ') + richt.map(function (x) { return x.naam + ' ' + x.tekst; }).join(' · ')));
+    if (richt.length) meer.appendChild(h('p', { class: 'bron', style: 'margin:0 0 6px;color:var(--inkt)' }, (s.sport === 'loop' ? 'Per km: ' : 'Binnen, in watt: ') + richt.map(function (x) { return x.naam + ' ' + x.tekst; }).join(' · ')));
     var zr = zoneRegel(s); if (zr) meer.appendChild(zr);
-    meer.appendChild(h('dl', null, [h('dt', null, 'Doel'), h('dd', null, s.doel), h('dt', null, 'Zwaarte'), h('dd', null, s.zwaarte + ' · ' + s.gevoel),
+    meer.appendChild(h('dl', null, [h('dt', null, 'Doel'), h('dd', null, s.doel), h('dt', null, 'Zwaarte'), h('dd', null, s.zwaarte + (s.gevoel ? ' · ' + s.gevoel : '')),
       s.moment ? [h('dt', null, 'Wanneer'), h('dd', null, s.moment)] : null]));
     if (oefenHok) {
       meer.appendChild(h('p', { style: 'margin:0 0 10px' }, s.opbouw[0] + '.'));
@@ -571,7 +571,7 @@
         keuzeRij(naam + '-st', [{ waarde: 'g', tekst: 'Gedaan' }, { waarde: 'i', tekst: 'Ingekort' }, { waarde: 'n', tekst: 'Niet gedaan' }], status, 'drie')]),
       h('fieldset', { class: 'vraag' }, [h('legend', null, 'Hoe zwaar was het?'),
         keuzeRij(naam + '-rpe', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function (n) { return { waarde: n, tekst: String(n) }; }), rpe, 'zwaarte'),
-        h('div', { class: 'zwaarteschaal' }, [h('span', null, '1 = heel licht'), h('span', null, '5 = stevig'), h('span', null, '10 = alles gegeven')])]),
+        h('div', { class: 'zwaarteschaal' }, [h('span', null, '1 = heel licht'), h('span', null, '5 = zwaar'), h('span', null, '10 = alles gegeven')])]),
       fout,
       h('button', { type: 'submit', class: 'knop stil' }, l ? 'Wijzig' : 'Opslaan')
     ]);
@@ -597,7 +597,7 @@
     if (s.sport !== 'kracht' && s.soort !== 'test' && s.soort !== 'vast' && korter >= 15 && korter < s.minuten)
       knoppen.push(h('button', { type: 'button', class: 'knop stil', onclick: zet(s.soort, korter, 'Ingekort naar ' + M.duur(korter)) }, 'Korter: ' + M.duur(korter)));
     if (ZELF_RUSTIGER[s.soort])
-      knoppen.push(h('button', { type: 'button', class: 'knop stil', onclick: zet(ZELF_RUSTIGER[s.soort], s.minuten, s.sport === 'kracht' ? 'De lichte versie staat erin' : 'Rustig gemaakt') }, s.sport === 'kracht' ? 'Lichte versie' : 'Rustig in plaats van stevig'));
+      knoppen.push(h('button', { type: 'button', class: 'knop stil', onclick: zet(ZELF_RUSTIGER[s.soort], s.minuten, s.sport === 'kracht' ? 'De lichte versie staat erin' : 'Rustig gemaakt') }, s.sport === 'kracht' ? 'Lichte versie' : 'Rustig in plaats van intensief'));
     if (plan && (plan.soort !== s.soort || plan.minuten !== s.minuten))
       knoppen.push(h('button', { type: 'button', class: 'knop lijn', onclick: zet(plan.soort, plan.minuten, 'Terug naar het plan') }, 'Terug naar het plan'));
     if (!knoppen.length) return null;
@@ -1023,11 +1023,11 @@
     }
 
     var rustig = Math.round((t.alles - t.stevig) / t.alles * 100);
-    blad.appendChild(h('h2', null, 'Rustig of pittig'));
+    blad.appendChild(h('h2', null, 'Rustig en intensief'));
     blad.appendChild(h('div', { class: 'kaart' }, [
-      h('div', { class: 'balk', role: 'img', 'aria-label': rustig + ' procent rustig, ' + (100 - rustig) + ' procent stevig' }, [h('i', { style: 'width:' + rustig + '%;background:var(--goed)' }), h('i', { style: 'width:' + (100 - rustig) + '%;background:var(--let)' })]),
+      h('div', { class: 'balk', role: 'img', 'aria-label': rustig + ' procent rustig, ' + (100 - rustig) + ' procent intensief' }, [h('i', { style: 'width:' + rustig + '%;background:var(--goed)' }), h('i', { style: 'width:' + (100 - rustig) + '%;background:var(--let)' })]),
       h('div', { class: 'legenda' }, [h('span', null, [h('span', { class: 'stip', style: 'background:var(--goed)' }), h('b', null, rustig + '%'), ' rustig, je kunt blijven praten']),
-        h('span', null, [h('span', { class: 'stip', style: 'background:var(--let)' }), h('b', null, (100 - rustig) + '%'), ' stevig'])])
+        h('span', null, [h('span', { class: 'stip', style: 'background:var(--let)' }), h('b', null, (100 - rustig) + '%'), ' intensief'])])
     ]));
 
     blad.appendChild(h('h2', null, 'Dag voor dag'));
@@ -1140,7 +1140,7 @@
   }
   /* Haar hartslagzones op één plek: de grenzen zoals ze bij intervals.icu staan (dezelfde als op het horloge), wat elke zone in het
      schema betekent, en de laatste uitslag van de veldtests. */
-  var ZONE_WAARVOOR = ['Uitlopen en uitfietsen', 'Rustig: je kunt hele zinnen praten', 'Stevig en wedstrijdtempo: korte zinnen lukken nog', 'Korte, harde blokken', 'Alleen in een test'];
+  var ZONE_WAARVOOR = ['Herstel', 'Duur: je kunt hele zinnen praten', 'Tempo en wedstrijdtempo: korte zinnen lukken nog', 'Drempel', 'Boven de drempel'];
   function laatsteTest(sport) {
     var beste = null;
     Object.keys(S.wel).forEach(function (d) { var t = ((S.wel[d].eigen || {}).t || {})[sport]; if (t && (!beste || d > beste.datum)) beste = { datum: d, waarden: t }; });
@@ -1284,7 +1284,7 @@
       r.push('Week ' + w + (M.isHerstelweek(w) ? ' (herstelweek)' : '') + ': gepland ' + (c.gepland ? M.duur(c.gepland) : 'niets') + ', gedaan ' + M.duur(c.gedaan || 0) +
         ' (zwemmen ' + M.duur(c.perSport.zwem) + ', fietsen ' + M.duur(c.perSport.fiets) + ', lopen ' + M.duur(c.perSport.loop) + ', kracht ' + M.duur(c.perSport.kracht) + ')');
       r.push('  trainingen: ' + st.gedaan + ' gedaan, ' + st.ingekort + ' ingekort, ' + st.gemist + ' niet gedaan, ' + st.open + ' niet ingevuld' +
-        (rustig.length ? '; zwaarte rustige trainingen gemiddeld ' + komma(M.gemiddelde(rustig)) : '') + (stevig.length ? '; stevige trainingen ' + komma(M.gemiddelde(stevig)) : ''));
+        (rustig.length ? '; zwaarte rustige trainingen gemiddeld ' + komma(M.gemiddelde(rustig)) : '') + (stevig.length ? '; intensieve trainingen ' + komma(M.gemiddelde(stevig)) : ''));
     }
     var g = function (veld) { var l = laatste(veld, 14); return l.length ? komma(M.gemiddelde(l)) + ' (' + l.length + ' dagen)' : 'niet ingevuld'; };
     r.push(''); r.push('Laatste 14 dagen, schaal 1 goed tot 4 slecht: vermoeidheid ' + g('vermoeidheid') + ', spierpijn ' + g('spierpijn') + ', slaap ' + g('slaap'));

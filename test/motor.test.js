@@ -23,7 +23,7 @@ test('week 1: acht trainingen, ruim zeven uur met de zondagtraining van anderhal
   var w = M.maakWeek(1), t = M.weekTotaal(w);
   is(w.length, 8); is(t.alles, 440); is(t.zwem, 140); is(t.fiets, 75); is(t.loop, 155); is(t.kracht, 70);
   var fiets = w.filter(function (s) { return s.sleutel === 'fiets-do'; })[0];
-  is(fiets.opbouw[1], '4 × 8 min stevig, met 4 min rustig ertussen'); is(fiets.opbouw[2], '17 min uitfietsen');
+  is(fiets.opbouw[1], '4 × 8 min op tempo, met 4 min rustig ertussen'); is(fiets.opbouw[2], '17 min uitfietsen');
 });
 
 test('alle weken: totaal dicht bij het plan, zaterdag vrij, unieke namen', function () {
@@ -103,21 +103,21 @@ test('zwemtechniek bij naam, voeding in grammen, koppelloop en korte intervallen
   waar(/zijligging/.test(van(2, 'zwem-wo').opbouw[1]) && /vingers slepen/.test(van(2, 'zwem-wo').opbouw[2]), van(2, 'zwem-wo').opbouw.join('|'));
   [1, 2, 3, 4, N].forEach(function (w) { waar(!/techniekoefening/.test(van(w, 'zwem-wo').opbouw.join('|')), 'week ' + w + ' noemt de oefening'); });
   waar(/30 tot 60 gram koolhydraten per uur/.test(van(10, 'fiets-zo').opbouw.join('|')), van(10, 'fiets-zo').opbouw.join('|'));
-  waar(/60 gram koolhydraten per uur en werk/.test(van(17, 'fiets-zo').opbouw.join('|')), van(17, 'fiets-zo').opbouw.join('|'));
+  waar(/60 tot 90 gram koolhydraten per uur/.test(van(17, 'fiets-zo').opbouw.join('|')), van(17, 'fiets-zo').opbouw.join('|'));
   waar(!/koolhydraten/.test(van(5, 'fiets-zo').opbouw.join('|')), 'een korte rit zonder voedingsregel');
   is(van(24, 'koppel-do').stappen.join('|'), '- Koppelloop 20m Z2 HR|- Wedstrijdtempo 10m Z3 HR'); is(van(24, 'koppel-do').stevigMin, 10);
   is(van(19, 'koppel-do').stappen.length, 1, 'buiten de piek blijft de koppelloop rustig');
   var kort = van(7, 'fiets-do');
-  is(kort.titel, 'Korte intervallen'); is(kort.rpe, 7); is(kort.stevigMin, 24); is(van(11, 'fiets-do').titel, 'Korte intervallen');
+  is(kort.titel, 'VO2max-intervallen (30/15)'); is(kort.rpe, 7); is(kort.stevigMin, 24); is(van(11, 'fiets-do').titel, 'VO2max-intervallen (30/15)');
   waar(/8 × 30 seconden hard en 15 seconden rustig/.test(kort.opbouw[1]), kort.opbouw[1]);
-  is(van(6, 'fiets-do').titel, 'Lange tempoblokken'); is(van(9, 'fiets-do').titel, 'Tempoblokken');
+  is(van(6, 'fiets-do').titel, 'Lange tempo-intervallen'); is(van(9, 'fiets-do').titel, 'Tempo-intervallen');
 });
 
 test('bij een training staat alleen een aanwijzing als de dagen eromheen daarom vragen', function () {
   var van = function (w, k) { var week = M.maakWeek(w); return M.uitleg(week.filter(function (s) { return s.sleutel === k; })[0], week); };
   M.maakWeek(1).forEach(function (s) { is(M.uitleg(s, M.maakWeek(1)), '', 'week 1 ' + s.sleutel); });
   is(van(18, 'fiets-do'), 'Morgen staat de lange duurloop: houd vandaag iets over.');
-  is(van(18, 'loop-vr'), 'Gisteren was een stevige fietstraining en dat voel je nog: houd het tempo laag.');
+  is(van(18, 'loop-vr'), 'Gisteren was een intensieve fietstraining en dat voel je nog: houd het tempo laag.');
   is(van(18, 'fiets-zo'), ''); is(van(18, 'zwem-zo'), ''); is(van(18, 'koppel-do'), '');
   for (var k = 1; k <= N; k++) M.maakWeek(k).forEach(function (s) { var u = M.uitleg(s, M.maakWeek(k)); waar(u.length < 160 && !/undefined|null/.test(u), 'week ' + k + ' ' + s.id + ': ' + u); });
   // de regel over de week verschijnt alleen als er iets te melden is
@@ -433,15 +433,15 @@ test('de vormen wisselen per week en komen na vier weken terug', function () {
   // Basis 1, herstelweken, piek en afbouw: altijd de gewone vorm
   [1, 4, 8, 16, 24, 26].forEach(function (w) { ['loop', 'fiets', 'zwem', 'rit'].forEach(function (r) { is(M.vormVan(r, w, M.faseVan(w).id, M.isHerstelweek(w)), 0, 'week ' + w + ' ' + r); }); });
   // de eerste tempoloop en de eerste loop op wedstrijdtempo zijn de gewone vorm
-  is(van(6, 'loop-di').titel, 'Lopen met tempoblokken'); is(van(14, 'loop-di').titel, 'Lopen op wedstrijdtempo'); is(van(13, 'fiets-do').titel, 'Fietsen op wedstrijdtempo'); is(van(5, 'zwem-wo').titel, 'Duurzwemmen');
+  is(van(6, 'loop-di').titel, 'Tempo-intervallen'); is(van(14, 'loop-di').titel, 'Intervallen op wedstrijdtempo'); is(van(13, 'fiets-do').titel, 'Intervallen op wedstrijdtempo'); is(van(5, 'zwem-wo').titel, 'Duurzwemmen');
   // binnen een blok van drie opbouwweken drie verschillende vormen, en vier weken later dezelfde
   [['loop-di', [9, 10, 11]], ['loop-di', [17, 18, 19]], ['fiets-do', [9, 10, 11]], ['fiets-do', [17, 18, 19]], ['zwem-wo', [9, 10, 11]], ['zwem-wo', [17, 18, 19]], ['fiets-zo', [17, 18, 19]]].forEach(function (p) {
     var titels = p[1].map(function (w) { return van(w, p[0]).titel; }), uniek = titels.filter(function (x, i) { return titels.indexOf(x) === i; });
     is(uniek.length, 3, p[0] + ' week ' + p[1].join(',') + ': ' + titels.join(' | '));
   });
   [17, 18, 19].forEach(function (w) { ['loop-di', 'fiets-do', 'zwem-wo', 'fiets-zo'].forEach(function (k) { is(van(w + 4, k).titel, van(w, k).titel, k + ' week ' + w + ' en ' + (w + 4)); }); });
-  is(van(7, 'loop-di').opbouw[1], 'Piramide: 4, 6, 8, 6 en 4 min stevig, met 2 min rustig ertussen');
-  is(van(9, 'loop-di').stappen.join('|'), '- Rustig lopen 30m Z2 HR|- Stevig slot 20m Z3 HR|- Uitlopen 5m Z1 HR');
+  is(van(7, 'loop-di').opbouw[1], 'Piramide: 4, 6, 8, 6 en 4 min op tempo, met 2 min rustig ertussen');
+  is(van(9, 'loop-di').stappen.join('|'), '- Rustig lopen 30m Z2 HR|- Tempo 20m Z3 HR|- Uitlopen 5m Z1 HR');
   is(van(18, 'fiets-do').opbouw[0], '35 min rustig infietsen'); is(van(18, 'fiets-do').stevigMin, 35);
   is(van(19, 'fiets-do').stappen.filter(function (r) { return /Versnelling/.test(r); }).length, 4);
 });
@@ -460,7 +460,7 @@ test('zwemmen bouwt op naar de wedstrijdafstand aaneen', function () {
 test('de lange rit krijgt in de opbouw wedstrijdtempo, en telt dan niet meer als rustige training', function () {
   var van = function (w) { return M.maakWeek(w).filter(function (s) { return s.sleutel === 'fiets-zo'; })[0]; };
   is(van(17).stevigMin, 0); is(van(17).rpe, 4);
-  is(van(18).titel, 'Lange rit met wedstrijdtempo'); is(van(18).stevigMin, 30); is(van(18).rpe, 5);
+  is(van(18).titel, 'Lange duurrit met wedstrijdtempo'); is(van(18).stevigMin, 30); is(van(18).rpe, 5);
   is(van(18).stappen.join('|'), '- Lange rit 60m Z2 HR|- Wedstrijdtempo 1 van 3 10m Z3 HR|- Rustig 10m Z2 HR|- Wedstrijdtempo 2 van 3 10m Z3 HR|- Rustig 10m Z2 HR|- Wedstrijdtempo 3 van 3 10m Z3 HR|- Rustig verder 85m Z2 HR');
   is(van(19).stappen.join('|'), '- Lange rit 185m Z2 HR|- Wedstrijdtempo 20m Z3 HR'); is(van(19).stevigMin, 20);
   for (var w = 1; w < N; w++) { var t = M.weekTotaal(M.maakWeek(w)); waar(t.stevig / t.alles <= 0.2, 'week ' + w + ': ' + Math.round(t.stevig / t.alles * 100) + ' procent stevig'); }
@@ -532,11 +532,11 @@ test('richttempo bij lopen, eerst geschat en na de looptest bijgesteld', functio
   var van = function (w, k) { return M.maakWeek(w).filter(function (s) { return s.sleutel === k; })[0]; };
   var tekst = function (s) { return M.richtVan(s).map(function (x) { return x.naam + ' ' + x.tekst; }).join(' | '); };
   M.zetMaten(null);
-  is(tekst(van(1, 'loop-vr')), 'rustig 5:10 tot 5:50');
-  is(tekst(van(6, 'loop-di')), 'stevig 4:45 tot 5:10');
+  is(tekst(van(1, 'loop-vr')), 'duur 5:10 tot 5:50');
+  is(tekst(van(6, 'loop-di')), 'tempo 4:45 tot 5:10');
   is(tekst(van(14, 'loop-di')), 'wedstrijdtempo 4:50 tot 5:15');
-  is(tekst(van(17, 'loop-di')), 'iets sneller 4:30 tot 4:45');
-  is(tekst(van(24, 'koppel-do')), 'rustig 5:10 tot 5:50 | wedstrijdtempo 4:50 tot 5:15');
+  is(tekst(van(17, 'loop-di')), 'drempel 4:30 tot 4:45');
+  is(tekst(van(24, 'koppel-do')), 'duur 5:10 tot 5:50 | wedstrijdtempo 4:50 tot 5:15');
   is(tekst(van(2, 'loop-di')), '', 'de looptest krijgt geen tempo');
   is(tekst(van(1, 'zwem-wo')), ''); is(tekst(van(1, 'kracht-a')), '');
   // zonder fietstest geen vermogen
@@ -545,13 +545,13 @@ test('richttempo bij lopen, eerst geschat en na de looptest bijgesteld', functio
   var loop = M.testUitslag('loop', { hartslag: 172, km: 7 }), fiets = M.testUitslag('fiets', { watt: 200 });
   is(loop.drempelTempoSec, 257); is(fiets.drempelVermogen, 180);
   M.zetMaten({ tempo: loop.drempelTempoSec, vermogen: fiets.drempelVermogen });
-  is(tekst(van(1, 'loop-vr')), 'rustig 4:55 tot 5:30'); is(tekst(van(14, 'loop-di')), 'wedstrijdtempo 4:40 tot 5:00');
-  is(tekst(van(1, 'fiets-do')), 'stevig 145 tot 160'); is(tekst(van(13, 'fiets-do')), 'wedstrijdtempo 125 tot 145');
-  is(tekst(van(7, 'fiets-do')), 'harde stukken 200 tot 215'); is(tekst(van(17, 'fiets-zo')), 'rustig 100 tot 135');
+  is(tekst(van(1, 'loop-vr')), 'duur 4:55 tot 5:30'); is(tekst(van(14, 'loop-di')), 'wedstrijdtempo 4:40 tot 5:00');
+  is(tekst(van(1, 'fiets-do')), 'tempo 145 tot 160'); is(tekst(van(13, 'fiets-do')), 'wedstrijdtempo 125 tot 145');
+  is(tekst(van(7, 'fiets-do')), 'VO2max 200 tot 215'); is(tekst(van(17, 'fiets-zo')), 'duur 100 tot 135');
   is(M.richtOverzicht().uitTest, true); is(M.richtOverzicht().fiets.length, 4);
   var B = require('../bron.js');
-  waar(/Tempo per km: wedstrijdtempo 4:40 tot 5:00/.test(B.beschrijving(van(14, 'loop-di'), '')), B.beschrijving(van(14, 'loop-di'), ''));
-  waar(/Binnen, in watt: stevig 145 tot 160/.test(B.beschrijving(van(1, 'fiets-do'), '')));
+  waar(/Per km: wedstrijdtempo 4:40 tot 5:00/.test(B.beschrijving(van(14, 'loop-di'), '')), B.beschrijving(van(14, 'loop-di'), ''));
+  waar(/Binnen, in watt: tempo 145 tot 160/.test(B.beschrijving(van(1, 'fiets-do'), '')));
   M.zetMaten(null);
 });
 

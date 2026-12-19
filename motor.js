@@ -26,7 +26,7 @@
       { id: 'basis1', naam: 'Basis 1', van: 1, tot: 4, doel: 'In deze fase leg je een brede basis en leer je de krachtoefeningen.',
         tekst: 'Je huidige ritme: 2 keer zwemmen, 1 keer fietsen, 2 tot 3 keer lopen, 2 keer kracht. Bijna alles rustig, veel zwemtechniek, krachtoefeningen leren.' },
       { id: 'basis2', naam: 'Basis 2', van: 5, tot: 12, doel: 'In deze fase maak je meer uren, vooral op de fiets, en wordt de krachttraining zwaar.',
-        tekst: 'De uren gaan omhoog, vooral op de fiets: er komt een lange rit op zondag bij. Krachttraining wordt zwaar. Eén stevige training per sport.' },
+        tekst: 'De uren gaan omhoog, vooral op de fiets: er komt een lange rit op zondag bij. Krachttraining wordt zwaar. Eén intensieve training per sport.' },
       { id: 'opbouw', naam: 'Opbouw', van: 13, tot: 23, doel: 'In deze fase wen je aan het wedstrijdtempo en aan lang achter elkaar bezig zijn.',
         tekst: 'Trainen op wedstrijdtempo, lange ritten en koppelen van fietsen naar lopen. Oefenen met eten en drinken onderweg. Kracht op onderhoud.' },
       { id: 'piek', naam: 'Piek', van: 24, tot: 25, doel: 'In deze twee weken oefen je de wedstrijd, met het materiaal en de voeding van de dag zelf.',
@@ -257,7 +257,7 @@
   function stapPiramide(p, rustNaam) {
     var uit = [];
     p.blokken.forEach(function (b, i) {
-      uit.push('- Stevig ' + (i + 1) + ' van ' + p.blokken.length + ' ' + b + 'm Z3 HR');
+      uit.push('- Tempo ' + (i + 1) + ' van ' + p.blokken.length + ' ' + b + 'm Z3 HR');
       if (i < p.blokken.length - 1) uit.push('- ' + rustNaam + ' ' + p.rust + 'm Z1-Z2 HR');
     });
     return uit;
@@ -272,16 +272,16 @@
   var BOUW = {
     loop: {
       rustig: function (m) {
-        return { titel: m <= 35 ? 'Korte rustige loop' : 'Rustige duurloop', zwaarte: 'Rustig', gevoel: 'Je kunt hele zinnen praten',
-          doel: 'Kilometers maken zonder dat het vermoeidheid kost', stevigMin: 0,
-          opbouw: [m + ' min rustig, echt rustig'],
+        return { titel: m <= 35 ? 'Herstelloop' : 'Duurloop', zwaarte: 'Rustig', gevoel: '',
+          doel: 'Duurvermogen', stevigMin: 0,
+          opbouw: [m + ' min rustig'],
           stappen: ['- Rustig lopen ' + m + 'm Z2 HR'] };
       },
       versnelling: function (m) {
         if (m < 25) return BOUW.loop.rustig(m); // te kort voor inlopen, versnellingen en uitlopen
         var rustig = Math.max(5, m - 20), inl = m - rustig - 10;
-        return { titel: 'Rustige duurloop met versnellingen', zwaarte: 'Rustig', gevoel: 'Je kunt hele zinnen praten',
-          doel: 'Basisconditie en een vlotte pas', stevigMin: 2,
+        return { titel: 'Duurloop met versnellingen', zwaarte: 'Rustig', gevoel: '',
+          doel: 'Duurvermogen en loopsnelheid', stevigMin: 2,
           opbouw: [inl + ' min rustig inlopen', rustig + ' min rustig doorlopen', '6 × 20 seconden vlot, met 40 seconden wandelen ertussen', '4 min uitlopen'],
           stappen: ['- Inlopen ' + inl + 'm Z1-Z2 HR', '- Rustig doorlopen ' + rustig + 'm Z2 HR', '- 6 keer 20 sec vlot en 40 sec wandelen 6m Z2 HR', '- Uitlopen 4m Z1 HR'] };
       },
@@ -290,69 +290,68 @@
         var uit = m < 40 ? 6 : 10, b;
         if (!wed && vorm === 1) { // piramide
           var p = piramide(m, [[4, 6, 8, 6, 4], [3, 5, 7, 5, 3], [3, 4, 5, 4, 3], [4, 6, 4]], 2, 10, m < 40 ? 5 : 8, 'voor');
-          if (p) return { titel: 'Piramideloop', zwaarte: 'Stevig', gevoel: 'Korte zinnen lukken nog',
-            doel: 'Je tempo vasthouden terwijl de blokken langer en weer korter worden', stevigMin: p.werk,
-            opbouw: [p.voor + ' min rustig inlopen', 'Piramide: ' + reeksTekst(p.blokken) + ' min stevig, met ' + p.rust + ' min rustig ertussen', p.na + ' min uitlopen'],
+          if (p) return { titel: 'Piramidetraining', zwaarte: 'Tempo', gevoel: '',
+            doel: 'Tempohardheid', stevigMin: p.werk,
+            opbouw: [p.voor + ' min rustig inlopen', 'Piramide: ' + reeksTekst(p.blokken) + ' min op tempo, met ' + p.rust + ' min rustig ertussen', p.na + ' min uitlopen'],
             stappen: ['- Inlopen ' + p.voor + 'm Z1-Z2 HR'].concat(stapPiramide(p, 'Rustig'), ['- Uitlopen ' + p.na + 'm Z1 HR']) };
         }
         if (!wed && vorm === 2 && m >= 25) { // rustig beginnen, stevig eindigen
           var slot = klem(r5(m * 0.4), 10, 25), eerst = m - slot - 5;
-          return { titel: 'Duurloop met een stevig slot', zwaarte: 'Stevig', gevoel: 'Eerst hele zinnen, in het slot korte zinnen',
-            doel: 'Stevig lopen als je al een tijd onderweg bent', stevigMin: slot,
-            opbouw: [eerst + ' min rustig lopen', 'Daarna ' + slot + ' min aaneen stevig', '5 min uitlopen'],
-            stappen: ['- Rustig lopen ' + eerst + 'm Z2 HR', '- Stevig slot ' + slot + 'm Z3 HR', '- Uitlopen 5m Z1 HR'] };
+          return { titel: 'Progressieve duurloop', zwaarte: 'Tempo', gevoel: '',
+            doel: 'Op tempo lopen met vermoeide benen', stevigMin: slot,
+            opbouw: [eerst + ' min rustig lopen', 'Daarna ' + slot + ' min op tempo', '5 min uitlopen'],
+            stappen: ['- Rustig lopen ' + eerst + 'm Z2 HR', '- Tempo ' + slot + 'm Z3 HR', '- Uitlopen 5m Z1 HR'] };
         }
         if (wed && vorm === 1 && m >= 25) { // één lang blok
           var blok = klem(r5(m * 0.45), 10, 30), inl = m - blok - uit;
-          return { titel: 'Eén lang blok op wedstrijdtempo', zwaarte: 'Stevig', gevoel: 'Korte zinnen lukken nog',
-            doel: 'Het tempo van de halve marathon lang achter elkaar vasthouden', stevigMin: blok,
+          return { titel: 'Tempoduurloop op wedstrijdtempo', zwaarte: 'Tempo', gevoel: '',
+            doel: 'Wedstrijdtempo lang vasthouden', stevigMin: blok,
             opbouw: [inl + ' min rustig inlopen', blok + ' min aaneen op wedstrijdtempo', uit + ' min uitlopen'],
             stappen: ['- Inlopen ' + inl + 'm Z1-Z2 HR', '- Wedstrijdtempo ' + blok + 'm Z3 HR', '- Uitlopen ' + uit + 'm Z1 HR'] };
         }
         if (wed && vorm === 2) { // korte blokken, iets sneller
           b = indeling(m, 5, 2, 10, uit, 'voor', 4);
-          if (b.werk === 5 && b.n >= 2) return { titel: 'Korte blokken boven wedstrijdtempo', zwaarte: 'Stevig', gevoel: 'Een paar woorden lukken nog',
-            doel: 'Iets sneller lopen dan in de wedstrijd, zodat wedstrijdtempo makkelijker voelt', stevigMin: b.n * b.werk,
-            opbouw: [b.voor + ' min rustig inlopen', b.n + ' × 5 min iets sneller dan wedstrijdtempo, met 2 min rustig ertussen', b.na + ' min uitlopen'],
-            stappen: ['- Inlopen ' + b.voor + 'm Z1-Z2 HR'].concat(stapBlokken('Vlot', b.n, 5, 2, 'Z3-Z4 HR', 'Rustig'), ['- Uitlopen ' + b.na + 'm Z1 HR']) };
+          if (b.werk === 5 && b.n >= 2) return { titel: 'Drempelintervallen', zwaarte: 'Tempo', gevoel: '',
+            doel: 'Drempeltempo verhogen', stevigMin: b.n * b.werk,
+            opbouw: [b.voor + ' min rustig inlopen', b.n + ' × 5 min rond je drempeltempo, met 2 min rustig ertussen', b.na + ' min uitlopen'],
+            stappen: ['- Inlopen ' + b.voor + 'm Z1-Z2 HR'].concat(stapBlokken('Drempel', b.n, 5, 2, 'Z3-Z4 HR', 'Rustig'), ['- Uitlopen ' + b.na + 'm Z1 HR']) };
         }
         b = indeling(m, wed ? 10 : 8, 3, 10, uit, 'voor');
-        return { titel: wed ? 'Lopen op wedstrijdtempo' : 'Lopen met tempoblokken', zwaarte: 'Stevig', gevoel: 'Korte zinnen lukken nog',
-          doel: wed ? 'Het tempo van de halve marathon leren voelen' : 'Langer een stevig tempo vasthouden', stevigMin: b.n * b.werk,
-          opbouw: [b.voor + ' min rustig inlopen', b.n + ' × ' + b.werk + ' min ' + (wed ? 'op wedstrijdtempo' : 'stevig') + ', met ' + b.rust + ' min rustig ertussen', b.na + ' min uitlopen'],
-          stappen: ['- Inlopen ' + b.voor + 'm Z1-Z2 HR'].concat(stapBlokken(wed ? 'Wedstrijdtempo' : 'Stevig', b.n, b.werk, b.rust, 'Z3 HR', 'Rustig'), ['- Uitlopen ' + b.na + 'm Z1 HR']) };
+        return { titel: wed ? 'Intervallen op wedstrijdtempo' : 'Tempo-intervallen', zwaarte: 'Tempo', gevoel: '',
+          doel: wed ? 'Wedstrijdtempo inslijpen' : 'Tempohardheid', stevigMin: b.n * b.werk,
+          opbouw: [b.voor + ' min rustig inlopen', b.n + ' × ' + b.werk + ' min ' + (wed ? 'op wedstrijdtempo' : 'op tempo') + ', met ' + b.rust + ' min rustig ertussen', b.na + ' min uitlopen'],
+          stappen: ['- Inlopen ' + b.voor + 'm Z1-Z2 HR'].concat(stapBlokken(wed ? 'Wedstrijdtempo' : 'Tempo', b.n, b.werk, b.rust, 'Z3 HR', 'Rustig'), ['- Uitlopen ' + b.na + 'm Z1 HR']) };
       },
       lang: function (m) {
-        var o = [m + ' min rustig, op vlak terrein of in het bos'];
-        if (m >= 75) o.push('Neem water mee en eet na een uur iets kleins');
-        return { titel: 'Lange rustige duurloop', zwaarte: 'Rustig', gevoel: 'Je kunt hele zinnen praten',
-          doel: 'Uithoudingsvermogen en sterke pezen', stevigMin: 0, opbouw: o,
+        var o = [m + ' min rustig'];
+        return { titel: 'Lange duurloop', zwaarte: 'Rustig', gevoel: '',
+          doel: 'Uithoudingsvermogen opbouwen', stevigMin: 0, opbouw: o,
           stappen: ['- Lange duurloop ' + m + 'm Z2 HR'] };
       },
       test: function (m) {
         var inl = Math.max(10, m - 40);
-        return { titel: 'Looptest: 30 minuten', zwaarte: 'Alles', gevoel: 'Zo hard als je 30 minuten gelijkmatig volhoudt',
-          doel: 'Je drempelhartslag en drempeltempo vinden, voor je zones', stevigMin: 30,
+        return { titel: 'Looptest: 30 minuten', zwaarte: 'Maximaal', gevoel: '',
+          doel: 'Drempelhartslag en drempeltempo bepalen', stevigMin: 30,
           opbouw: [inl + ' min rustig inlopen, met drie korte versnellingen', '30 min alleen, zo hard als je gelijkmatig volhoudt. Druk na 10 minuten op de rondeknop',
-            '10 min uitlopen', 'Doe de test op vlak terrein of de baan, met een borstband. Loop op gevoel en let niet op de meldingen van je horloge'],
+            '10 min uitlopen', 'Vlak parcours of baan, met borstband'],
           stappen: ['- Inlopen ' + inl + 'm Z1-Z2 HR', '- Test 30m Z4-Z5 HR', '- Uitlopen 10m Z1 HR'] };
       },
       koppel: function (m, fase) {
-        if (fase === 'piek' && m >= 20) return { titel: 'Koppelloop, meteen van de fiets', zwaarte: 'Rustig tot stevig', gevoel: 'De eerste minuten voelen je benen raar, dat hoort zo',
-          doel: 'Op wedstrijdtempo lopen met fietsbenen', stevigMin: 10,
-          opbouw: ['Binnen 5 minuten na de fiets je loopschoenen aan', (m - 10) + ' min rustig beginnen', 'De laatste 10 min op wedstrijdtempo'],
+        if (fase === 'piek' && m >= 20) return { titel: 'Koppelloop', zwaarte: 'Rustig tot tempo', gevoel: 'De eerste minuten voelen je benen raar, dat hoort zo',
+          doel: 'Wedstrijdtempo lopen na het fietsen', stevigMin: 10,
+          opbouw: ['Start binnen 5 minuten na het fietsen', (m - 10) + ' min rustig beginnen', 'De laatste 10 min op wedstrijdtempo'],
           stappen: ['- Koppelloop ' + (m - 10) + 'm Z2 HR', '- Wedstrijdtempo 10m Z3 HR'] };
-        return { titel: 'Koppelloop, meteen van de fiets', zwaarte: 'Rustig tot stevig', gevoel: 'De eerste minuten voelen je benen raar, dat hoort zo',
-          doel: 'Wennen aan lopen met fietsbenen', stevigMin: 0,
-          opbouw: ['Binnen 5 minuten na de fiets je loopschoenen aan', m + ' min lopen: rustig beginnen, daarna je normale duurlooptempo'],
+        return { titel: 'Koppelloop', zwaarte: 'Rustig tot tempo', gevoel: 'De eerste minuten voelen je benen raar, dat hoort zo',
+          doel: 'Wennen aan lopen na het fietsen', stevigMin: 0,
+          opbouw: ['Start binnen 5 minuten na het fietsen', m + ' min: rustig beginnen, daarna duurlooptempo'],
           stappen: ['- Koppelloop ' + m + 'm Z2-Z3 HR'] };
       }
     },
     fiets: {
       rustig: function (m) {
-        return { titel: 'Rustige fietsrit', zwaarte: 'Rustig', gevoel: 'Je kunt hele zinnen praten',
-          doel: 'Fietsuren maken zonder dat het vermoeidheid kost', stevigMin: 0,
-          opbouw: [m + ' min rustig, lichte versnelling, vlot ronddraaien', 'Binnen op de trainer kan ook'],
+        return { titel: 'Duurrit', zwaarte: 'Rustig', gevoel: '',
+          doel: 'Duurvermogen', stevigMin: 0,
+          opbouw: [m + ' min rustig'],
           stappen: ['- Rustig fietsen ' + m + 'm Z2 HR'] };
       },
       stevig: function (m, fase, herstel, w) {
@@ -360,23 +359,23 @@
         var inf = m < 50 ? 10 : 14, uit = m < 50 ? 6 : 10, b;
         if (!wed && vorm === 2) { // korte intervallen: 30 seconden hard, 15 seconden rustig (Rønnestad 2014), in een lichte dosis
           b = indeling(m, 6, 3, inf, uit, 'na', 4);
-          if (b.werk === 6 && b.n >= 2) return { titel: 'Korte intervallen', zwaarte: 'Hard', gevoel: 'In de harde stukken lukt praten niet meer. Houd elke serie hetzelfde tempo',
-            doel: 'Je hoogste tempo verhogen met korte, harde stukken', stevigMin: b.n * 6, rpe: 7,
-            opbouw: [b.voor + ' min infietsen, met drie keer 1 minuut stevig', b.n + ' series van 6 min: 8 × 30 seconden hard en 15 seconden rustig, met 3 min rustig tussen de series', b.na + ' min rustig uitfietsen', 'Doe deze training binnen'],
-            stappen: ['- Infietsen ' + b.voor + 'm Z1-Z2 HR'].concat(stapBlokken('Serie', b.n, 6, 3, 'Z4 HR', 'Rustig'), ['- Uitfietsen ' + b.na + 'm Z1 HR']) };
+          if (b.werk === 6 && b.n >= 2) return { titel: 'VO2max-intervallen (30/15)', zwaarte: 'Intensief', gevoel: 'Houd elke serie hetzelfde tempo',
+            doel: 'VO2max verhogen', stevigMin: b.n * 6, rpe: 7,
+            opbouw: [b.voor + ' min infietsen, met drie keer 1 minuut op tempo', b.n + ' series van 6 min: 8 × 30 seconden hard en 15 seconden rustig, met 3 min rustig tussen de series', b.na + ' min rustig uitfietsen', 'Doe deze training binnen'],
+            stappen: ['- Infietsen ' + b.voor + 'm Z1-Z2 HR'].concat(stapBlokken('VO2max', b.n, 6, 3, 'Z4 HR', 'Rustig'), ['- Uitfietsen ' + b.na + 'm Z1 HR']) };
         }
         if (!wed && vorm === 1) { // minder blokken, wel langer
           b = indeling(m, 15, 5, inf, uit, 'na', 3);
-          if (b.werk === 15 && b.n >= 2) return { titel: 'Lange tempoblokken', zwaarte: 'Stevig', gevoel: 'Korte zinnen lukken nog',
-            doel: 'Een stevig tempo een kwartier achter elkaar vasthouden', stevigMin: b.n * 15,
-            opbouw: [b.voor + ' min infietsen', b.n + ' × 15 min stevig, met 5 min rustig ertussen', b.na + ' min uitfietsen', 'Binnen op de trainer kan ook'],
-            stappen: ['- Infietsen ' + b.voor + 'm Z1-Z2 HR'].concat(stapBlokken('Stevig', b.n, 15, 5, 'Z3 HR', 'Rustig'), ['- Uitfietsen ' + b.na + 'm Z1 HR']) };
+          if (b.werk === 15 && b.n >= 2) return { titel: 'Lange tempo-intervallen', zwaarte: 'Tempo', gevoel: '',
+            doel: 'Tempohardheid', stevigMin: b.n * 15,
+            opbouw: [b.voor + ' min infietsen', b.n + ' × 15 min op tempo, met 5 min rustig ertussen', b.na + ' min uitfietsen'],
+            stappen: ['- Infietsen ' + b.voor + 'm Z1-Z2 HR'].concat(stapBlokken('Tempo', b.n, 15, 5, 'Z3 HR', 'Rustig'), ['- Uitfietsen ' + b.na + 'm Z1 HR']) };
         }
         if (wed && vorm === 1 && m >= 45) { // één lang blok
           var blok = klem(r5(m * 0.45), 15, 40), voor = m - blok - uit;
-          return { titel: 'Eén lang blok op wedstrijdtempo', zwaarte: 'Stevig', gevoel: 'Korte zinnen lukken nog',
-            doel: 'Het tempo van de 90 km lang achter elkaar vasthouden, in je wedstrijdhouding', stevigMin: blok,
-            opbouw: [voor + ' min rustig infietsen', blok + ' min aaneen op wedstrijdtempo. Blijf in je wedstrijdhouding en drink onderweg', uit + ' min uitfietsen', 'Binnen op de trainer kan ook'],
+          return { titel: 'Tempoduurrit op wedstrijdtempo', zwaarte: 'Tempo', gevoel: '',
+            doel: 'Wedstrijdtempo lang vasthouden', stevigMin: blok,
+            opbouw: [voor + ' min rustig infietsen', blok + ' min aaneen op wedstrijdtempo, in wedstrijdhouding', uit + ' min uitfietsen'],
             stappen: ['- Infietsen ' + voor + 'm Z1-Z2 HR', '- Wedstrijdtempo ' + blok + 'm Z3 HR', '- Uitfietsen ' + uit + 'm Z1 HR'] };
         }
         if (wed && vorm === 2) { // elk blok eindigt met een versnelling
@@ -387,46 +386,45 @@
               st.push('- Wedstrijdtempo ' + i + ' van ' + b.n + ' 8m Z3 HR'); st.push('- Versnelling ' + i + ' van ' + b.n + ' 2m Z3-Z4 HR');
               if (i < b.n) st.push('- Rustig 5m Z1-Z2 HR');
             }
-            return { titel: 'Wedstrijdtempo met een versnelling', zwaarte: 'Stevig', gevoel: 'Korte zinnen lukken nog, in de versnelling een paar woorden',
-              doel: 'Na een versnelling terugkomen op wedstrijdtempo, zoals na een klim of een inhaalactie', stevigMin: b.n * 10,
-              opbouw: [b.voor + ' min infietsen', b.n + ' × 10 min: 8 min op wedstrijdtempo en de laatste 2 min harder, met 5 min rustig ertussen', b.na + ' min uitfietsen', 'Binnen op de trainer kan ook'],
+            return { titel: 'Tempowisselintervallen', zwaarte: 'Tempo', gevoel: '',
+              doel: 'Terugkomen op wedstrijdtempo na een versnelling', stevigMin: b.n * 10,
+              opbouw: [b.voor + ' min infietsen', b.n + ' × 10 min: 8 min op wedstrijdtempo en de laatste 2 min harder, met 5 min rustig ertussen', b.na + ' min uitfietsen'],
               stappen: st.concat(['- Uitfietsen ' + b.na + 'm Z1 HR']) };
           }
         }
         b = indeling(m, wed ? 12 : 8, wed ? 5 : 4, inf, uit, 'na');
-        return { titel: wed ? 'Fietsen op wedstrijdtempo' : 'Tempoblokken', zwaarte: 'Stevig', gevoel: 'Korte zinnen lukken nog',
-          doel: wed ? 'Het tempo van de 90 km leren voelen, in je wedstrijdhouding' : 'Langer een stevig tempo vasthouden', stevigMin: b.n * b.werk,
-          opbouw: [b.voor + ' min infietsen', b.n + ' × ' + b.werk + ' min ' + (wed ? 'op wedstrijdtempo' : 'stevig') + ', met ' + b.rust + ' min rustig ertussen', b.na + ' min uitfietsen', 'Binnen op de trainer kan ook'],
-          stappen: ['- Infietsen ' + b.voor + 'm Z1-Z2 HR'].concat(stapBlokken(wed ? 'Wedstrijdtempo' : 'Stevig', b.n, b.werk, b.rust, 'Z3 HR', 'Rustig'), ['- Uitfietsen ' + b.na + 'm Z1 HR']) };
+        return { titel: wed ? 'Intervallen op wedstrijdtempo' : 'Tempo-intervallen', zwaarte: 'Tempo', gevoel: '',
+          doel: wed ? 'Wedstrijdtempo inslijpen' : 'Tempohardheid', stevigMin: b.n * b.werk,
+          opbouw: [b.voor + ' min infietsen', b.n + ' × ' + b.werk + ' min ' + (wed ? 'op wedstrijdtempo' : 'op tempo') + ', met ' + b.rust + ' min rustig ertussen', b.na + ' min uitfietsen'],
+          stappen: ['- Infietsen ' + b.voor + 'm Z1-Z2 HR'].concat(stapBlokken(wed ? 'Wedstrijdtempo' : 'Tempo', b.n, b.werk, b.rust, 'Z3 HR', 'Rustig'), ['- Uitfietsen ' + b.na + 'm Z1 HR']) };
       },
       test: function (m) {
         var inf = Math.max(10, m - 30);
-        return { titel: 'Fietstest: 20 minuten', zwaarte: 'Alles', gevoel: 'Zo hard als je 20 minuten gelijkmatig volhoudt',
-          doel: 'Het vermogen en de hartslag vinden die je lang kunt volhouden, voor je zones', stevigMin: 20,
-          opbouw: [inf + ' min infietsen, met drie keer 1 minuut stevig', '20 min zo hard als je gelijkmatig volhoudt', '10 min uitfietsen',
-            'Doe de test binnen op de Tacx, zodat je je vermogen ziet. Noteer het gemiddelde vermogen en de gemiddelde hartslag van de 20 minuten'],
+        return { titel: 'Fietstest: 20 minuten', zwaarte: 'Maximaal', gevoel: '',
+          doel: 'Drempelvermogen bepalen', stevigMin: 20,
+          opbouw: [inf + ' min infietsen, met drie keer 1 minuut op tempo', '20 min zo hard als je gelijkmatig volhoudt', '10 min uitfietsen',
+            'Binnen, zodat je je vermogen ziet. Noteer het gemiddelde vermogen en de gemiddelde hartslag'],
           stappen: ['- Infietsen ' + inf + 'm Z1-Z2 HR', '- Test 20m Z4-Z5 HR', '- Uitfietsen 10m Z1 HR'] };
       },
       lang: function (m, fase, herstel, w) {
-        var o = [m + ' min rustig doorfietsen, tempo waarbij je kunt blijven praten'], vorm = vormVan('rit', w, fase, herstel);
-        if (m >= 150) o.push('Eet onderweg 60 gram koolhydraten per uur en werk in de loop van de weken toe naar 90. Drink elk kwartier');
-        else if (m >= 90) o.push('Eet onderweg 30 tot 60 gram koolhydraten per uur en drink elk kwartier');
-        if (fase === 'basis2' && vorm === 1 && m >= 60) o.push('Draai elk half uur 5 minuten vlot rond in een lichtere versnelling');
+        var o = [m + ' min rustig'], vorm = vormVan('rit', w, fase, herstel);
+        if (m >= 150) o.push('60 tot 90 gram koolhydraten per uur');
+        else if (m >= 90) o.push('30 tot 60 gram koolhydraten per uur');
         if (fase === 'opbouw' && vorm === 1 && m >= 130) { // wedstrijdtempo in het tweede uur
-          o.splice(1, 0, 'Rijd in het tweede uur 3 × 10 min op wedstrijdtempo in je wedstrijdhouding, met 10 min rustig ertussen');
-          return { titel: 'Lange rit met wedstrijdtempo', zwaarte: 'Rustig, met stukken op wedstrijdtempo', gevoel: 'Je kunt blijven praten, in de blokken korte zinnen',
-            doel: 'Wedstrijdtempo rijden als je al een uur onderweg bent', stevigMin: 30, rpe: 5, opbouw: o,
+          o.splice(1, 0, 'In het tweede uur 3 × 10 min op wedstrijdtempo, met 10 min rustig ertussen');
+          return { titel: 'Lange duurrit met wedstrijdtempo', zwaarte: 'Rustig, met stukken op wedstrijdtempo', gevoel: '',
+            doel: 'Wedstrijdtempo na een uur duurwerk', stevigMin: 30, rpe: 5, opbouw: o,
             stappen: ['- Lange rit 60m Z2 HR'].concat(stapBlokken('Wedstrijdtempo', 3, 10, 10, 'Z3 HR', 'Rustig').map(function (r) { return r.replace('Z1-Z2 HR', 'Z2 HR'); }), ['- Rustig verder ' + (m - 110) + 'm Z2 HR']) };
         }
         if (fase === 'opbouw' && vorm === 2 && m >= 90) { // stevig eindigen
-          o.splice(1, 0, 'Rijd de laatste 20 minuten op wedstrijdtempo');
-          return { titel: 'Lange rit met een stevig slot', zwaarte: 'Rustig, met een slot op wedstrijdtempo', gevoel: 'Je kunt blijven praten, in het slot korte zinnen',
+          o.splice(1, 0, 'De laatste 20 min op wedstrijdtempo');
+          return { titel: 'Lange duurrit, eind op wedstrijdtempo', zwaarte: 'Rustig, met het eind op wedstrijdtempo', gevoel: '',
             doel: 'Wedstrijdtempo rijden met vermoeide benen', stevigMin: 20, rpe: 5, opbouw: o,
             stappen: ['- Lange rit ' + (m - 20) + 'm Z2 HR', '- Wedstrijdtempo 20m Z3 HR'] };
         }
-        if (fase === 'piek') o.push('Rijd het laatste halfuur op wedstrijdtempo, met het materiaal van de wedstrijd');
-        return { titel: fase === 'piek' ? 'Generale repetitie op de fiets' : 'Lange fietsrit', zwaarte: 'Rustig', gevoel: 'Je kunt blijven praten',
-          doel: 'Lang achter elkaar kunnen fietsen en leren eten onderweg', stevigMin: fase === 'piek' ? 30 : 0, opbouw: o,
+        if (fase === 'piek') o.push('Het laatste halfuur op wedstrijdtempo, met het materiaal van de wedstrijd');
+        return { titel: fase === 'piek' ? 'Wedstrijdsimulatie op de fiets' : 'Lange duurrit', zwaarte: 'Rustig', gevoel: '',
+          doel: 'Uithoudingsvermogen opbouwen', stevigMin: fase === 'piek' ? 30 : 0, opbouw: o,
           stappen: fase === 'piek'
             ? ['- Lange rit ' + (m - 30) + 'm Z2 HR', '- Wedstrijdtempo 30m Z3 HR']
             : ['- Lange rit ' + m + 'm Z2 HR'] };
@@ -436,51 +434,51 @@
       // De oefeningen zijn gangbare trainerspraktijk; onderzoek naar welke oefening het best werkt bij volwassen triatleten is er nauwelijks.
       techniek: function (m, fase, herstel, w) {
         var series = Math.max(4, Math.round((m - 16) / 4)), paar = ZWEMPAREN[((w || 1) - 1) % ZWEMPAREN.length], a = ZWEMOEFENING[paar[0]], b = ZWEMOEFENING[paar[1]];
-        return { titel: 'Techniek', zwaarte: 'Rustig', gevoel: 'Je komt nooit buiten adem', doel: 'Ligging en armhaal', stevigMin: 0,
+        return { titel: 'Techniek', zwaarte: 'Rustig', gevoel: '', doel: 'Ligging en armhaal', stevigMin: 0,
           opbouw: ['200 m inzwemmen', '3 × 50 m ' + a[0] + ': ' + a[1] + '. 20 seconden rust', '3 × 50 m ' + b[0] + ': ' + b[1] + '. 20 seconden rust',
             series + ' × 100 m rustig borstcrawl, 20 seconden rust', '100 m uitzwemmen'], stappen: [] };
       },
       duur: function (m, fase, herstel, w) {
         var series = Math.max(3, Math.round((m - 14) / 9)), hoofd = series * 400, vorm = vormVan('zwem', w, fase, herstel);
-        var basis = { zwaarte: 'Rustig tot stevig', gevoel: 'Gelijkmatig, je kunt het tempo volhouden', stevigMin: 0, stappen: [] };
+        var basis = { zwaarte: 'Rustig tot tempo', gevoel: '', stevigMin: 0, stappen: [] };
         var pak = buitenwater(w) ? ['Kan het buiten, zwem dan in je wedstrijdpak'] : [];
         var maak = function (titel, doel, regels, extra) { basis.titel = titel; basis.doel = doel; basis.opbouw = ['300 m inzwemmen, waarvan 100 m techniek'].concat(regels, pak, [(100 + (extra || 0)) + ' m uitzwemmen']); return basis; };
         // In de piek altijd de afstand van de wedstrijd; in de opbouw als derde vorm zo ver als de training lang is.
         if (fase === 'piek' || (fase === 'opbouw' && vorm === 2)) {
           var aaneen = fase === 'piek' ? 1900 : Math.min(1900, hoofd);
-          return maak(aaneen >= 1900 ? 'De wedstrijdafstand aaneen' : 'Lang aaneen zwemmen', 'De 1,9 km in één keer zwemmen, in een tempo dat je volhoudt',
-            [aaneen + ' m aaneen, gelijkmatig. Begin rustiger dan je denkt: de tweede helft mag niet langzamer zijn dan de eerste'], Math.max(0, hoofd - aaneen));
+          return maak(aaneen >= 1900 ? 'De wedstrijdafstand aaneen' : 'Lang aaneen zwemmen', 'De wedstrijdafstand aaneen zwemmen',
+            [aaneen + ' m aaneen. De tweede helft niet langzamer dan de eerste'], Math.max(0, hoofd - aaneen));
         }
-        if (vorm === 1) return maak('Duurzwemmen in lange stukken', 'Langer achter elkaar zwemmen zonder dat je tempo zakt', ['2 × ' + (hoofd / 2) + ' m gelijkmatig, 45 seconden rust']);
-        if (vorm === 2) { basis.stevigMin = Math.round(hoofd / 400 * 2); return maak('Duurzwemmen met tempowissels', 'Versnellen en daarna weer in je ritme komen, zoals bij de start en rond de boeien',
+        if (vorm === 1) return maak('Duurzwemmen in lange stukken', 'Langer aaneen zwemmen', ['2 × ' + (hoofd / 2) + ' m gelijkmatig, 45 seconden rust']);
+        if (vorm === 2) { basis.stevigMin = Math.round(hoofd / 400 * 2); return maak('Duurzwemmen met tempowissels', 'Versnellen en terugkomen in je ritme',
           [(hoofd / 200) + ' × 200 m: 150 m rustig en de laatste 50 m vlot, 20 seconden rust']); }
-        return { titel: 'Duurzwemmen', zwaarte: 'Rustig tot stevig', gevoel: 'Gelijkmatig, je kunt het tempo volhouden', doel: 'De 1,9 km aankunnen zonder dat het je sloopt', stevigMin: 0,
+        return { titel: 'Duurzwemmen', zwaarte: 'Rustig tot tempo', gevoel: '', doel: 'Duurvermogen in het water', stevigMin: 0,
           opbouw: ['300 m inzwemmen, waarvan 100 m techniek', series + ' × 400 m gelijkmatig, 30 seconden rust'].concat(pak, ['100 m uitzwemmen']), stappen: [] };
       },
       vast: function (m) {
-        if (m < 75) return { titel: 'Je vaste zwemtraining, een deel', zwaarte: 'Rustig', gevoel: 'Je komt nooit buiten adem', doel: 'In het water blijven zonder dat het veel kost', stevigMin: 0,
-          opbouw: ['Zwem de eerste ' + m + ' minuten van je vaste training mee en sla de snelle stukken over.'], stappen: [] };
-        return { titel: 'Je vaste zwemtraining', zwaarte: 'Rustig tot stevig', gevoel: 'Volg de training van de groep', doel: 'Meters maken en samen zwemmen', stevigMin: Math.round(m * 0.2),
-          opbouw: ['Je vaste training op zondag. Is er geen programma, zwem dan 300 m in, ' + Math.max(3, Math.round((m - 14) / 9)) + ' × 400 m rustig met 30 seconden rust en 100 m uit.'], stappen: [] };
+        if (m < 75) return { titel: 'Je vaste zwemtraining, een deel', zwaarte: 'Rustig', gevoel: '', doel: 'Watergevoel houden', stevigMin: 0,
+          opbouw: ['De eerste ' + m + ' minuten van de groepstraining, zonder de snelle stukken'], stappen: [] };
+        return { titel: 'Je vaste zwemtraining', zwaarte: 'Rustig tot tempo', gevoel: '', doel: 'Zwemvolume', stevigMin: Math.round(m * 0.2),
+          opbouw: ['De training van de groep. Zonder programma: 300 m in, ' + Math.max(3, Math.round((m - 14) / 9)) + ' × 400 m rustig met 30 seconden rust, 100 m uit'], stappen: [] };
       }
     },
     kracht: {
       benen: function (m, fase, herstel, w, keuzes) {
         var zwaar = fase === 'basis2' && w >= BASIS2 + 2, onderhoud = fase === 'opbouw' || fase === 'piek' || fase === 'afbouw';
         return { titel: 'Kracht A: benen en romp', zwaarte: zwaar ? 'Zwaar' : 'Middel', gevoel: 'Twee of drie herhalingen over',
-          doel: zwaar ? 'Sterker worden: dit geeft de winst bij lopen en fietsen' : onderhoud ? 'Vasthouden wat je hebt opgebouwd' : 'De oefeningen goed leren uitvoeren',
+          doel: zwaar ? 'Maximaalkracht' : onderhoud ? 'Kracht onderhouden' : 'Techniek van de oefeningen',
           moment: 'Minstens 6 uur na het lopen', stevigMin: 0, kracht: 'a',
           opbouw: ['Warm worden: 5 min rustig fietsen of roeien, daarna van de eerste oefening een lichte serie'].concat(krachtRegels(w, 'a', keuzes)), stappen: [] };
       },
       'benen-licht': function (m, fase, herstel, w) {
-        return { titel: 'Kracht A, lichte versie', zwaarte: 'Licht', gevoel: 'Makkelijk, je houdt veel over', doel: 'In beweging blijven zonder je benen te belasten',
+        return { titel: 'Kracht A, lichte versie', zwaarte: 'Licht', gevoel: '', doel: 'Kracht onderhouden zonder je benen te belasten',
           moment: 'Wanneer het uitkomt', stevigMin: 0, kracht: 'a', licht: true,
           opbouw: ['Warm worden: 5 min rustig fietsen of roeien', 'De oefeningen van deze week zonder de sprongen, 1 of 2 series met de helft van het gewicht'], stappen: [] };
       },
       boven: function (m, fase, herstel, w, keuzes) {
         var kort = fase === 'opbouw' || fase === 'piek' || fase === 'afbouw';
         return { titel: kort ? 'Romp en schouders' : 'Kracht B: bovenlichaam, heupen en romp', zwaarte: 'Middel', gevoel: 'Twee of drie herhalingen over',
-          doel: 'Sterke schouders voor het zwemmen, stabiele romp', moment: 'Na de duurtraining, of los ervan', stevigMin: 0, kracht: 'b',
+          doel: 'Schouders en rompstabiliteit', moment: 'Na de duurtraining, of los ervan', stevigMin: 0, kracht: 'b',
           opbouw: ['5 min warm worden'].concat(krachtRegels(w, 'b', keuzes)), stappen: [] };
       }
     }
@@ -605,9 +603,9 @@
     var dagen = {}, letOp = [];
     TRAINDAGEN.forEach(function (td, i) { dagen[td] = beste[i]; });
     for (var i = 1; i < 5; i++) if (beste[i] === beste[i - 1]) letOp.push('Op ' + DAGEN[beste[i]] + ' komen de trainingen van twee dagen samen. Dat wordt een volle dag.');
-    if (beste[2] - beste[0] < 2 && beste[2] !== beste[0]) letOp.push('De stevige looptraining met beenkracht en de stevige fietstraining staan direct na elkaar.');
+    if (beste[2] - beste[0] < 2 && beste[2] !== beste[0]) letOp.push('De intensieve looptraining met beenkracht en de intensieve fietstraining staan direct na elkaar.');
     if (beste[4] - beste[3] < 2 && beste[4] !== beste[3]) letOp.push('Vanaf week ' + BASIS2 + ' staan de lange loop en de lange rit direct na elkaar.');
-    if (beste[0] + 7 - beste[4] < 2) letOp.push('Na de lange rit volgt de dag erna al de stevige looptraining.');
+    if (beste[0] + 7 - beste[4] < 2) letOp.push('Na de lange rit volgt de dag erna al de intensieve looptraining.');
     return (INDELING[naam] = { dagen: dagen, let: letOp, vrij: vrij });
   }
   /* Op welke dag van de week (0 = maandag) een training uit het sjabloon komt. */
@@ -635,7 +633,7 @@
     var id = 'so-w' + twee(w) + '-' + sleutel;
     if (def.sport === 'wedstrijd') {
       return { id: id, sleutel: sleutel, week: w, datum: datum, sport: 'wedstrijd', soort: 'wedstrijd', minuten: 0, titel: 'IRONMAN 70.3 Jönköping',
-        zwaarte: 'Alles', gevoel: 'Geniet ervan', doel: '1,9 km zwemmen, 90 km fietsen, 21,1 km lopen', opbouw: ['Begin rustiger dan je denkt', 'Eet en drink zoals je het geoefend hebt'],
+        zwaarte: 'Maximaal', gevoel: 'Geniet ervan', doel: '1,9 km zwemmen, 90 km fietsen, 21,1 km lopen', opbouw: ['Begin rustiger dan je denkt', 'Eet en drink zoals je het geoefend hebt'],
         stappen: [], stevigMin: 0, rpe: 8, zwaar: true, sleutelsessie: true, standaardSoort: 'wedstrijd' };
     }
     var soort = keuzes.soort || def.soort;
@@ -760,7 +758,7 @@
     return '';
   }
   function kortNoemen(s) {
-    var n = { test: 'de ', rustig: 'een rustige ', versnelling: 'een rustige ', stevig: 'een stevige ', lang: 'de lange ', koppel: 'de ', techniek: '', duur: '', vast: 'je vaste ', benen: '', 'benen-licht': 'lichte ', boven: '' }[s.soort] || '';
+    var n = { test: 'de ', rustig: 'een rustige ', versnelling: 'een rustige ', stevig: 'een intensieve ', lang: 'de lange ', koppel: 'de ', techniek: '', duur: '', vast: 'je vaste ', benen: '', 'benen-licht': 'lichte ', boven: '' }[s.soort] || '';
     var wat = { loop: s.soort === 'test' ? 'looptest' : s.soort === 'koppel' ? 'koppelloop' : s.soort === 'lang' ? 'duurloop' : 'loop', fiets: s.soort === 'test' ? 'fietstest' : s.soort === 'lang' ? 'fietsrit' : 'fietstraining',
       zwem: s.soort === 'techniek' ? 'zwemtechniek' : s.soort === 'vast' ? 'zwemtraining' : 'zwemmen', kracht: s.soort === 'boven' ? 'kracht voor bovenlichaam en romp' : 'beenkracht' }[s.sport] || s.titel;
     return n + wat;
@@ -906,7 +904,7 @@
       minuten = Math.min(plan, r5((ervoor != null ? ervoor : plan) * deel)); soort = 'terugkomen'; rustig = stil >= 2;
       redenen.push('Je hebt ' + (stil === 1 ? 'een week' : stil + ' weken') + ' niet of nauwelijks getraind. Deze week begin je daarom op ' + duur(minuten) +
         (ervoor != null ? ', ongeveer ' + Math.round(deel * 100) + ' procent van wat je daarvoor deed' : '') + '.' +
-        (rustig ? ' Alles is rustig; de stevige trainingen komen volgende week terug.' : ''));
+        (rustig ? ' Alles is rustig; de intensieve trainingen komen volgende week terug.' : ''));
     } else {
       // Zat er kort geleden een onderbreking in, dan tellen alleen de weken daarna: de week voor de onderbreking is geen maatstaf meer.
       // Terugbouwen mag wel sneller dan gewoon opbouwen, want het is belasting die ze al aankon.
@@ -973,17 +971,17 @@
     var zelfde = op(nieuweDatum), voor = op(plusDagen(nieuweDatum, -1)), na = op(plusDagen(nieuweDatum, 1)), voor2 = op(plusDagen(nieuweDatum, -2)), na2 = op(plusDagen(nieuweDatum, 2));
     var isStevig = function (x) { return x.soort === 'stevig' || x.soort === 'test'; }, isLang = function (x) { return x.soort === 'lang'; }, isBenen = function (x) { return x.soort === 'benen'; };
     if (s.soort === 'stevig') {
-      if (voor.some(isStevig) || na.some(isStevig)) w.push('Er staat dan twee dagen achter elkaar een stevige training.');
+      if (voor.some(isStevig) || na.some(isStevig)) w.push('Er staat dan twee dagen achter elkaar een intensieve training.');
       if (zelfde.some(isLang)) w.push('Op die dag staat al je lange training.');
-      if (voor.some(isBenen) || voor2.some(isBenen)) w.push('Er zit dan minder dan 48 uur tussen de beenkracht en deze stevige training.');
+      if (voor.some(isBenen) || voor2.some(isBenen)) w.push('Er zit dan minder dan 48 uur tussen de beenkracht en deze intensieve training.');
     }
     if (s.soort === 'lang') {
-      if (zelfde.some(isStevig)) w.push('Op die dag staat al een stevige training.');
+      if (zelfde.some(isStevig)) w.push('Op die dag staat al een intensieve training.');
       if (voor.some(isBenen) || voor2.some(isBenen)) w.push('Er zit dan minder dan 48 uur tussen de beenkracht en je lange training.');
     }
     if (s.soort === 'benen') {
-      if (na.some(isLang) || na2.some(isLang) || na.some(isStevig) || na2.some(isStevig)) w.push('Binnen 48 uur na deze beenkracht staat een stevige of lange training. Je benen zijn dan nog niet hersteld.');
-      if (!zelfde.some(function (x) { return x.zwaar; }) && zelfde.length) w.push('Beenkracht past het best op een dag waarop je al iets pittigs doet, zodat je rustige dagen rustig blijven.');
+      if (na.some(isLang) || na2.some(isLang) || na.some(isStevig) || na2.some(isStevig)) w.push('Binnen 48 uur na deze beenkracht staat een intensieve of lange training. Je benen zijn dan nog niet hersteld.');
+      if (!zelfde.some(function (x) { return x.zwaar; }) && zelfde.length) w.push('Beenkracht past het best op een dag waarop je al iets intensiefs doet, zodat je rustige dagen rustig blijven.');
     }
     if (zelfde.length >= 2) w.push('Er staan dan drie trainingen op één dag.');
     return { mag: true, waarschuwingen: w };
@@ -1035,7 +1033,7 @@
   function zetMaten(m) { MATEN.tempo = m && m.tempo > 0 ? m.tempo : null; MATEN.vermogen = m && m.vermogen > 0 ? m.vermogen : null; }
   var LOOPBAND = { rustig: [1.14, 1.29], wedstrijd: [1.08, 1.16], stevig: [1.06, 1.14], vlot: [1.00, 1.06] };       // keer het drempeltempo: groter is langzamer
   var FIETSBAND = { rustig: [0.56, 0.75], wedstrijd: [0.70, 0.80], stevig: [0.80, 0.90], versnelling: [0.90, 1.00], serie: [1.10, 1.20] }; // keer het drempelvermogen
-  var BLOKNAAM = { rustig: 'rustig', wedstrijd: 'wedstrijdtempo', stevig: 'stevig', vlot: 'iets sneller', versnelling: 'versnelling', serie: 'harde stukken' };
+  var BLOKNAAM = { rustig: 'duur', wedstrijd: 'wedstrijdtempo', stevig: 'tempo', vlot: 'drempel', versnelling: 'boven wedstrijdtempo', serie: 'VO2max' };
   function tempoTekst(sec) { sec = Math.round(sec / 5) * 5; return Math.floor(sec / 60) + ':' + twee(sec % 60); }
   function band(sport, soort) {
     if (sport === 'loop' && LOOPBAND[soort]) { var t = MATEN.tempo || SEIZOEN.drempeltempo; return tempoTekst(t * LOOPBAND[soort][0]) + ' tot ' + tempoTekst(t * LOOPBAND[soort][1]); }
@@ -1046,10 +1044,10 @@
   function soortBlok(regel) {
     var naam = String(regel).replace(/^- /, '');
     if (/^Wedstrijdtempo/.test(naam)) return 'wedstrijd';
-    if (/^Stevig/.test(naam)) return 'stevig';
-    if (/^Vlot/.test(naam)) return 'vlot';
+    if (/^Tempo/.test(naam)) return 'stevig';
+    if (/^Drempel/.test(naam)) return 'vlot';
     if (/^Versnelling/.test(naam)) return 'versnelling';
-    if (/^Serie/.test(naam)) return 'serie';
+    if (/^VO2max/.test(naam)) return 'serie';
     if (/^(Rustig lopen|Rustig doorlopen|Lange duurloop|Koppelloop|Rustig fietsen|Lange rit|Rustig verder)/.test(naam)) return 'rustig';
     return null;
   }
