@@ -29,7 +29,7 @@ button{cursor:pointer}
 .spring:focus{left:8px;top:8px}
 
 /* ---------- kop met de weg naar de start ---------- */
-header.top{padding:18px 0 4px}
+header.top{padding:calc(18px + env(safe-area-inset-top)) 0 4px}
 .topregel{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .logo{display:block;line-height:0}
 .logo img{width:132px;height:auto;margin-left:-3px}
@@ -51,19 +51,22 @@ header.top{padding:18px 0 4px}
 nav.tabs{position:sticky;top:8px;z-index:5;max-width:760px;margin:14px auto 0;padding:0 16px}
 nav.tabs ul{list-style:none;margin:0;padding:6px;display:flex;gap:4px;background:var(--vlak2);border:1px solid var(--lijn);border-radius:12px}
 nav.tabs li{flex:1;min-width:0}
-nav.tabs a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:6px 4px;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px;color:var(--zacht);transition:background .15s,color .15s}
+nav.tabs a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:6px 4px;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px;color:var(--zacht);-webkit-tap-highlight-color:transparent}
+nav.tabs a:active{background:var(--vlak);color:var(--inkt)}
 nav.tabs a svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-nav.tabs a:hover{color:var(--inkt)}
+@media (hover:hover){nav.tabs a:hover{color:var(--inkt)}}
 nav.tabs a[aria-current="page"]{background:var(--accent);color:var(--accent-inkt)}
 main.breed{padding-bottom:56px}
 @media (max-width:719px){
-  nav.tabs{position:fixed;top:auto;bottom:max(10px,env(safe-area-inset-bottom));left:0;right:0;margin:0 auto}
+  nav.tabs{position:fixed;top:auto;bottom:max(14px,env(safe-area-inset-bottom));left:0;right:0;margin:0 auto}
   nav.tabs a{flex-direction:column;gap:2px;font-size:12px}
   main.breed{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
   .bericht{bottom:92px!important}
 }
 
 /* ---------- algemeen ---------- */
+/* Een tik is meteen een tik: de browser wacht niet af of het een dubbeltik om in te zoomen wordt. */
+a,button,label,summary,select,input,textarea{touch-action:manipulation}
 section.blad{display:none}
 section.blad.aan{display:block}
 .laden{font-family:var(--mono);font-size:13px;color:var(--zacht);padding:40px 0}
