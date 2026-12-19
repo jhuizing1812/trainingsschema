@@ -136,6 +136,12 @@
   }
   function vul(r) {
     S.profielNaam = r[0].naam || ''; S.zones = r[0].zones || {}; S.naam = lees(OPSLAG_NAAM) || S.profielNaam; S.act = r[1]; S.wel = {}; r[2].forEach(function (w) { S.wel[w.datum] = w; }); S.agenda = r[3];
+    zetMaten();
+  }
+  /* Het drempeltempo en het drempelvermogen uit haar laatste tests: daarmee rekent de motor de richttempo's en het richtvermogen uit. */
+  function zetMaten() {
+    var lt = laatsteTest('loop'), ft = laatsteTest('fiets');
+    M.zetMaten({ tempo: lt ? lt.uitslag.drempelTempoSec : null, vermogen: ft ? ft.uitslag.drempelVermogen : null });
   }
   /* De laatst opgehaalde gegevens blijven op het apparaat staan, zodat de app zonder verbinding de trainingen nog kan tonen. */
   function bewaarKopie(r) {
@@ -472,6 +478,8 @@
     var sleepbaar = opties.sleepbaar && !opties.voorstel && s.sport !== 'wedstrijd' && s.datum >= S.vandaag && (st === 'vandaag' || st === 'komt');
     kaart.appendChild(h('div', { class: 'kopregel' }, [sleepbaar ? greep(s, week, kaart) : null, knop]));
     var p = profiel(s); if (p) meer.appendChild(p);
+    var richt = M.richtVan(s);
+    if (richt.length) meer.appendChild(h('p', { class: 'bron', style: 'margin:0 0 6px;color:var(--inkt)' }, (s.sport === 'loop' ? 'Tempo per km: ' : 'Binnen, in watt: ') + richt.map(function (x) { return x.naam + ' ' + x.tekst; }).join(' · ')));
     var zr = zoneRegel(s); if (zr) meer.appendChild(zr);
     meer.appendChild(h('dl', null, [h('dt', null, 'Doel'), h('dd', null, s.doel), h('dt', null, 'Zwaarte'), h('dd', null, s.zwaarte + ' · ' + s.gevoel),
       s.moment ? [h('dt', null, 'Wanneer'), h('dd', null, s.moment)] : null]));
@@ -480,7 +488,7 @@
       meer.appendChild(oefenHok); if (open) vulOefeningen();
       meer.appendChild(h('p', { style: 'margin:10px 0 12px' }, h('a', { href: '#kracht', class: 'tekstknop', style: 'padding:0' }, 'Alle oefeningen en varianten')));
     } else meer.appendChild(h('ol', null, s.opbouw.map(function (o) { return h('li', null, o); })));
-    meer.appendChild(h('div', { class: 'uitleg' }, [h('b', null, 'Waarom deze training'), h('p', null, M.uitleg(s, week))]));
+    var letOp = M.uitleg(s, week); if (letOp) meer.appendChild(h('div', { class: 'uitleg' }, [h('b', null, 'Let op'), h('p', null, letOp)]));
     if (!opties.voorstel && s.sport !== 'wedstrijd') {
       if (s.datum <= S.vandaag) meer.appendChild(logBlok(s, koppeling, plek));
       if (s.soort === 'test' && s.datum <= S.vandaag) meer.appendChild(testBlok(s, plek));
@@ -508,13 +516,13 @@
       var a = getal(idA), b = getal(idB);
       if (!uitslagVan(a, b)) { fout.textContent = loop ? 'Vul de gemiddelde hartslag van de laatste 20 minuten in, tussen 100 en 230.' : 'Vul het gemiddelde vermogen van de 20 minuten in, tussen 50 en 600 watt.'; return; }
       doe(form.querySelector('button[type=submit]'), function () {
-        return wijzigDag(s.datum, function (d) { d.eigen.t = d.eigen.t || {}; d.eigen.t[s.sport] = [a, b]; }).then(function () { bericht('Opgeslagen'); teken(); });
+        return wijzigDag(s.datum, function (d) { d.eigen.t = d.eigen.t || {}; d.eigen.t[s.sport] = [a, b]; }).then(function () { zetMaten(); bericht('Opgeslagen'); teken(); });
       }, fout).catch(function () {});
     } }, [
       h('h4', null, 'Uitslag van de test'),
       loop ? veld(idA, 'Gemiddelde hartslag van de laatste 20 minuten', was[0], 1, 'Dat is de tweede ronde op je horloge, als je na 10 minuten op de rondeknop drukte.')
         : veld(idA, 'Gemiddeld vermogen van de 20 minuten, in watt', was[0], 1),
-      loop ? veld(idB, 'Afstand in de 30 minuten, in kilometers', was[1], 0.01, 'Mag leeg blijven. Met de afstand rekent de app ook je drempeltempo uit.')
+      loop ? veld(idB, 'Afstand in de 30 minuten, in kilometers', was[1], 0.01, 'Hiermee rekent de app je richttempo\'s uit.')
         : veld(idB, 'Gemiddelde hartslag van de 20 minuten', was[1], 1, 'Mag leeg blijven.'),
       fout,
       h('button', { type: 'submit', class: 'knop stil' }, u ? 'Wijzig' : 'Opslaan')
@@ -524,7 +532,7 @@
       form.appendChild(h('p', { class: 'bron' }, loop
         ? (staatEr && Math.abs(staatEr - u.drempelHartslag) <= 1 ? 'Deze drempelhartslag staat al in intervals.icu. '
             : 'Zet de drempelhartslag in intervals.icu bij de instellingen voor hardlopen' + (staatEr ? '. Daar staat nu ' + staatEr : '') + '. ') + 'Je horloge rekent de zones daarmee uit. Het is een schatting met een marge van ongeveer 8 slagen.'
-        : 'Zet het drempelvermogen in intervals.icu bij de instellingen voor fietsen, als FTP. Het is 90 procent van je testvermogen: de gebruikelijke 95 procent valt vaak te hoog uit.'));
+        : 'Zet het drempelvermogen in intervals.icu bij de instellingen voor fietsen, als FTP. Het is 90 procent van je testvermogen.'));
     }
     return form;
   }
@@ -697,7 +705,7 @@
         } }, c.waarschuwingen.length ? 'Toch verplaatsen' : 'Verplaats'))
       ]);
     } }, [h('option', { value: '' }, 'Kies een dag')].concat(dagen.map(function (d) { return h('option', { value: d }, datumLang(d)); })));
-    return h('div', { class: 'log' }, [h('h4', null, 'Komt het niet uit?'), h('div', { class: 'veld', style: 'margin:0' }, [h('label', { for: 'naar-' + plek + '-' + s.id }, 'Verplaats naar een andere dag'), kies]), uitkomst, fout]);
+    return h('div', { class: 'log' }, [h('h4', null, 'Verplaatsen'), h('div', { class: 'veld', style: 'margin:0' }, [h('label', { for: 'naar-' + plek + '-' + s.id }, 'Naar een andere dag'), kies]), uitkomst, fout]);
   }
 
   // ---------- Vandaag ----------
@@ -712,7 +720,7 @@
     blad.appendChild(h('div', { class: 'dagkop' }, [
       h('h1', { class: 'datum', id: 'kop-vandaag' }, Hoofd(datumLang(S.vandaag))),
       h('p', { class: 'dagsom' }, titel + (klaarVandaag ? ' · gedaan' : totaal ? ' · ' + M.duur(totaal) + (vandaag.length > 1 ? ' · ' + vandaag.length + ' trainingen' : '') : '')),
-      h('p', { class: 'plek' }, w < 1 ? 'Je schema begint op ' + datumLang(M.SEIZOEN.start) + '. Je kunt week 1 alvast bekijken en in je agenda zetten.' : w <= N ? M.plekInSchema(w) : '')
+      (w < 1 || (w <= N && M.plekInSchema(w))) ? h('p', { class: 'plek' }, w < 1 ? 'Je schema begint op ' + datumLang(M.SEIZOEN.start) + '.' : M.plekInSchema(w)) : null
     ]));
 
     blad.appendChild(h('h2', null, 'Hoe voel je je'));
@@ -732,8 +740,8 @@
     } else {
       blad.appendChild(h('h2', null, vandaag.length ? 'Vandaag' : 'Vandaag geen training'));
       if (vandaag.length) blad.appendChild(h('div', { class: 'stapel' }, vandaag.map(function (s, i) { return sessieKaart(s, { open: i === 0, groot: i === 0, week: week, koppeling: koppeling }); })));
-      else blad.appendChild(h('div', { class: 'rustkaart' }, [h('strong', null, isVrij(M.dagVanWeek(S.vandaag)) ? 'Je vrije dag' : 'Rust hoort bij het schema'),
-        isVrij(M.dagVanWeek(S.vandaag)) ? ['Op deze dag plant de app geen training. ', naarVrijeDagen()] : 'Van rust word je sterker: je lichaam verwerkt nu de trainingen van de afgelopen dagen.']));
+      else blad.appendChild(h('div', { class: 'rustkaart' }, [h('strong', null, isVrij(M.dagVanWeek(S.vandaag)) ? 'Je vrije dag' : 'Rustdag'),
+        isVrij(M.dagVanWeek(S.vandaag)) ? naarVrijeDagen() : null]));
       var open = week.filter(function (s) { return statusVan(s, koppeling) === 'open'; });
       if (open.length) {
         blad.appendChild(h('h2', null, 'Nog invullen'));
@@ -746,7 +754,7 @@
       if (straks.length) blad.appendChild(h('div', { class: 'stapel' }, straks.map(function (s) { return sessieKaart(s, { week: mweek, koppeling: {} }); })));
       else blad.appendChild(h('div', { class: 'rustkaart' }, mw !== w && !mweek.length && mw <= N
         ? [h('strong', null, 'Nieuwe week'), 'Het voorstel voor volgende week staat klaar onder Week.']
-        : [h('strong', null, isVrij(M.dagVanWeek(morgen)) ? 'Je vrije dag' : 'Rustdag'), 'Geen training.']));
+        : [h('strong', null, isVrij(M.dagVanWeek(morgen)) ? 'Je vrije dag' : 'Rustdag')]));
     }
   }
 
@@ -859,10 +867,10 @@
     var regels = b.signalen.slice();
     if (b.ingevuld && !regels.some(function (s) { return s.bron === 'jij'; })) regels.unshift({ bron: 'jij', tekst: 'Je gaf aan dat het goed gaat' });
     if (regels.length) kaart.appendChild(h('ul', null, regels.map(function (s) { return h('li', null, [h('span', { class: 'van' }, s.bron === 'jij' ? 'Jij' : 'Horloge'), h('span', null, s.tekst)]); })));
-    if (wacht) kaart.appendChild(h('p', { style: 'margin:' + (regels.length ? '10px' : '0') + ' 0 0' }, 'Vul hierboven in hoe je je voelt. Daarna zie je of de training van vandaag past.'));
-    if (b.ingevuld && !b.niveau && !b.signalen.length) kaart.appendChild(h('p', { style: 'margin:0' }, teDoen.length ? 'Niets wijst erop dat je rustiger aan moet doen.' : 'Er staat vandaag niets meer op het programma.'));
+    if (wacht) kaart.appendChild(h('p', { style: 'margin:' + (regels.length ? '10px' : '0') + ' 0 0' }, 'Daarna zie je of de training van vandaag past.'));
+    if (b.ingevuld && !b.niveau && !b.signalen.length && !teDoen.length) kaart.appendChild(h('p', { style: 'margin:0' }, 'Er staat vandaag niets meer op het programma.'));
     b.advies.forEach(function (a) { kaart.appendChild(h('p', null, rond ? a.replace('Je training van vandaag zit erop. ', '') : a)); });
-    if (toegepast) { kaart.appendChild(h('p', null, 'Je hebt het voorstel van vandaag goedgekeurd.' + (teDoen.length ? ' De training hieronder is de aangepaste versie.' : ''))); return kaart; }
+    if (toegepast) { if (teDoen.length) kaart.appendChild(h('p', null, 'De training hieronder is de aangepaste versie.')); return kaart; }
     if (!open.length) return kaart;
     if (eerder) kaart.appendChild(h('p', null, slechter ? 'Je keurde eerder vandaag al een aanpassing goed. Sindsdien gaf je aan dat het minder gaat.' : 'Een deel van het voorstel is al doorgevoerd. Dit staat nog open.'));
     kaart.appendChild(h('p', { style: 'color:var(--inkt);font-weight:600' }, 'Voorstel voor vandaag'));
@@ -913,7 +921,7 @@
       h('p', { class: 'etiket' }, M.datumKort(ma) + ' t/m ' + M.datumKort(zo) + (w === nuW ? ' · deze week' : w === nuW + 1 ? ' · volgende week' : '')),
       pijl(-1, w <= minW), h('h1', { id: 'kop-week' }, ['Week ' + w + ' · ', h('span', { class: 'geel' }, M.faseVan(w).naam)]), pijl(1, w >= maxW)
     ]));
-    blad.appendChild(h('p', { class: 'plek', style: 'text-align:center;margin-left:auto;margin-right:auto' }, M.plekInSchema(w)));
+    if (M.plekInSchema(w)) blad.appendChild(h('p', { class: 'plek', style: 'text-align:center;margin-left:auto;margin-right:auto' }, M.plekInSchema(w)));
 
     var nietAf = function (e) { teken(); bericht('Niet alles is opgeslagen. ' + ((e && e.message) || '') + ' Probeer het opnieuw.'); };
     var wk = goedgekeurd(w);
@@ -929,7 +937,7 @@
       ]));
     }
     if (voorstel && S.autoBezig === w) {
-      blad.appendChild(h('div', { class: 'advies leeg', style: 'margin-top:18px' }, [h('div', { class: 'stand' }, 'Bezig'), h('h3', null, 'Deze week wordt in je agenda gezet'), h('p', { style: 'margin:0' }, 'Daarna gaat hij vanzelf naar je horloge.')]));
+      blad.appendChild(h('div', { class: 'advies leeg', style: 'margin-top:18px' }, [h('div', { class: 'stand' }, 'Bezig'), h('h3', null, 'Deze week wordt in je agenda gezet')]));
     } else if (voorstel) {
       var definitief = w <= Math.max(1, nuW) + 1, fout = h('p', { class: 'foutregel', role: 'alert' });
       var lichter = M.r5(voorstel.plan * 0.75); if (M.isHerstelweek(w) || w >= M.SEIZOEN.fasen[4].van || lichter >= voorstel.minuten) lichter = 0;
@@ -938,8 +946,8 @@
         h('div', { class: 'stand' }, 'Voorstel'),
         h('h3', null, voorstel.soort === 'plan' ? (voorstel.teVeel ? 'Het plan, niet meer' : 'Volgens het plan') : voorstel.soort === 'herhaal' ? 'Vorige week herhalen' : voorstel.soort === 'herstel' ? 'Een lichtere week' : voorstel.soort === 'terugkomen' ? 'Rustig weer beginnen' : 'Een kleinere stap'),
         voorstel.redenen.map(function (r) { return h('p', { style: 'margin:0 0 8px' }, r); }),
-        voorbij ? h('p', { style: 'margin:0 0 8px' }, 'De dagen die al voorbij zijn blijven leeg; alleen de trainingen vanaf vandaag komen in je agenda.') : null,
-        definitief && lichter ? h('p', { style: 'margin:0 0 8px' }, 'Bij een drukke week kun je de lichtere week kiezen: dezelfde trainingen, korter.') : null,
+        voorbij ? h('p', { style: 'margin:0 0 8px' }, 'Alleen de trainingen vanaf vandaag komen in je agenda.') : null,
+        definitief && voorstel.loopt ? h('p', { style: 'margin:0 0 8px' }, 'Dit voorstel kan nog veranderen als deze week anders loopt.') : null,
         definitief ? h('div', { class: 'knoppen' }, [h('button', { type: 'button', class: 'knop', onclick: function (ev) {
           doe(ev.currentTarget, function () {
             return zetWeek(w, { m: voorstel.minuten, r: voorstel.rustig, l: voorstel.langsteLoop }).then(function () { bericht('Week ' + w + ' staat in je agenda'); teken(); });
@@ -956,7 +964,7 @@
           doe(ev.currentTarget, function () {
             return zetWeek(w, { m: lichter, r: 0, l: voorstel.langsteLoop }).then(function () { bericht('Week ' + w + ' staat als lichtere week in je agenda'); teken(); });
           }, fout).catch(nietAf);
-        } }, 'Lichtere week (' + M.duur(lichter) + ')') : null]) : h('p', null, 'Dit is een eerste opzet. Het voorstel wordt definitief in de week ervoor, als bekend is hoe je trainingen gingen.'),
+        } }, 'Lichtere week (' + M.duur(lichter) + ')') : null]) : h('p', { style: 'margin:0' }, 'Eerste opzet: het voorstel staat pas vast in de week ervoor.'),
         fout
       ]));
     } else if (!inAgenda.length) {
@@ -978,7 +986,7 @@
       ]));
     })(i);
     blad.appendChild(rail);
-    blad.appendChild(h('p', { class: 'bron' }, 'Gevuld = gedaan, omlijnd = nog te doen. Hoe hoger het blok, hoe langer de training.'));
+    blad.appendChild(h('p', { class: 'bron' }, 'Gevuld = gedaan, omlijnd = nog te doen.'));
 
     // gepland tegen gedaan
     var t = M.weekTotaal(week), c = inAgenda.length ? weekCijfers(w) : null, begonnen = c && ma <= S.vandaag;
@@ -1011,7 +1019,7 @@
       if (!M.isHerstelweek(w) && staat.m > lichtMin) keuzes.push(h('button', { type: 'button', class: 'knop lijn', onclick: anders(lichtMin, 'Week ' + w + ' is lichter gemaakt') }, 'Maak deze week lichter (' + M.duur(lichtMin) + ')'));
       if (staat.m < planMin || staat.r) keuzes.push(h('button', { type: 'button', class: 'knop lijn', onclick: anders(planMin, 'Week ' + w + ' volgt weer het plan') }, 'Terug naar het plan (' + M.duur(planMin) + ')'));
       if (keuzes.length) blad.appendChild(h('div', null, [h('div', { class: 'knoppen' }, keuzes),
-        h('p', { class: 'bron' }, 'Alleen de trainingen die nog komen veranderen, in je agenda en op je horloge.'), foutW]));
+        h('p', { class: 'bron' }, 'Alleen de trainingen die nog komen veranderen.'), foutW]));
     }
 
     var rustig = Math.round((t.alles - t.stevig) / t.alles * 100);
@@ -1029,7 +1037,7 @@
       lijst.appendChild(h('div', { class: 'dag' + (dd === S.vandaag ? ' nu' : ''), id: 'dag-' + dd }, [
         h('div', { class: 'dagnaam' }, [M.DAGKORT[j], h('small', null, M.datumKort(dd))]),
         h('div', { class: 'stapel' }, ss.length ? ss.map(function (s) { return sessieKaart(s, { week: week, koppeling: koppeling, voorstel: !!voorstel, sleepbaar: true, plek: 'w' }); })
-          : h('div', { class: 'rustkaart' }, [h('strong', null, isVrij(j) ? 'Vrije dag' : 'Rustdag'), isVrij(j) ? ['Hier plant de app geen training. ', naarVrijeDagen()] : 'Herstel. Deze rustdag kan ook op een andere dag vallen als je een training verplaatst.']))
+          : h('div', { class: 'rustkaart' }, [h('strong', null, isVrij(j) ? 'Vrije dag' : 'Rustdag'), isVrij(j) ? naarVrijeDagen() : null]))
       ]));
     }
     blad.appendChild(lijst);
@@ -1042,7 +1050,7 @@
     var nuW = huidigeWeek(), dagen = M.dagenTussen(M.SEIZOEN.wedstrijd, S.vandaag);
     blad.appendChild(h('div', { class: 'bladkop' }, [h('p', { class: 'etiket' }, 'Zondag 11 juli 2027 · 1,9 km zwemmen · 90 km fietsen · 21,1 km lopen'),
       h('h1', { id: 'kop-seizoen' }, [N + ' weken naar ', h('span', { class: 'geel' }, 'Jönköping')])]));
-    blad.appendChild(h('p', { class: 'onder' }, 'Elke balk is een week. Drie weken bouw je op, de vierde is lichter zodat je lichaam het werk kan verwerken. De laatste twee weken gaan de uren flink omlaag en blijft het tempo erin.' + (dagen > 0 ? ' Nog ' + dagen + ' dagen.' : '')));
+    blad.appendChild(h('p', { class: 'onder' }, 'Elke balk is een week: drie weken opbouwen, de vierde lichter.'));
     var svg = sv('svg', { viewBox: '0 0 640 236', role: 'img', 'aria-label': 'Trainingsuren per week, van week 1 tot de week van de wedstrijd. De getallen staan ook in de tabel eronder.' });
     var L = 40, R = 634, T = 22, Bo = 176, max = 13, stap = (R - L) / N, y = function (u) { return Bo - (u / max) * (Bo - T); };
     var defs = sv('defs'), pat = sv('pattern', { id: 'arcering', width: 6, height: 6, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' });
@@ -1130,6 +1138,46 @@
     for (var t = 0; t < dagen; t++) { var d = S.wel[M.plusDagen(S.vandaag, -t)]; if (d && d[veld] > 0) uit.push(d[veld]); }
     return uit;
   }
+  /* Haar hartslagzones op één plek: de grenzen zoals ze bij intervals.icu staan (dezelfde als op het horloge), wat elke zone in het
+     schema betekent, en de laatste uitslag van de veldtests. */
+  var ZONE_WAARVOOR = ['Uitlopen en uitfietsen', 'Rustig: je kunt hele zinnen praten', 'Stevig en wedstrijdtempo: korte zinnen lukken nog', 'Korte, harde blokken', 'Alleen in een test'];
+  function laatsteTest(sport) {
+    var beste = null;
+    Object.keys(S.wel).forEach(function (d) { var t = ((S.wel[d].eigen || {}).t || {})[sport]; if (t && (!beste || d > beste.datum)) beste = { datum: d, waarden: t }; });
+    if (!beste) return null;
+    beste.uitslag = M.testUitslag(sport, sport === 'loop' ? { hartslag: beste.waarden[0], km: beste.waarden[1] } : { watt: beste.waarden[0], hartslag: beste.waarden[1] });
+    return beste.uitslag ? beste : null;
+  }
+  function zoneKaart() {
+    var z = S.zones || {}, loop = z.loop, fiets = z.fiets, hok = h('div', null), regels = [];
+    var cel = function (g, k) { var b = g ? M.zoneSlagen(g.grenzen, 'Z' + k) : null; return b ? (b.van ? b.van + ' tot ' + b.tot : 'tot ' + b.tot) : ''; };
+    if (!loop && !fiets) {
+      hok.appendChild(h('div', { class: 'kaart' }, h('p', { style: 'margin:0' }, 'Je zones staan nog niet in intervals.icu. Na de looptest in week ' + M.SEIZOEN.tests.loop[0] + ' en de fietstest in week ' + M.SEIZOEN.tests.fiets[0] + ' vul je daar je drempel in. Daarna staan je zones hier en bij elke training.')));
+    } else {
+      var rijen = [];
+      for (var k = 1; k <= 5; k++) {
+        if (!cel(loop, k) && !cel(fiets, k)) continue;
+        rijen.push(h('tr', null, [h('td', null, [h('strong', null, 'Zone ' + k), h('br'), h('small', { style: 'color:var(--zacht)' }, ZONE_WAARVOOR[k - 1])]), h('td', { class: 'n' }, cel(loop, k)), h('td', { class: 'n' }, cel(fiets, k))]));
+      }
+      hok.appendChild(h('div', { class: 'kaart tabel' }, h('table', null, [h('thead', null, h('tr', null, ['Zone', 'Lopen', 'Fietsen'].map(function (kop) { return h('th', null, kop); }))), h('tbody', null, rijen)])));
+      regels.push('In slagen per minuut, zoals ze in intervals.icu staan.');
+    }
+    var ro = M.richtOverzicht(), tabel = function (kop, eenheid, lijst) {
+      return h('div', { class: 'kaart tabel', style: 'margin-top:12px' }, h('table', null, [h('thead', null, h('tr', null, [h('th', null, kop), h('th', null, eenheid)])),
+        h('tbody', null, lijst.map(function (x) { return h('tr', null, [h('td', null, Hoofd(x.naam)), h('td', { class: 'n' }, x.tekst)]); }))]));
+    };
+    hok.appendChild(tabel('Lopen', 'Tempo per km', ro.loop));
+    if (!ro.uitTest) regels.push('Tempo geschat uit je ' + M.SEIZOEN.tempoBron + '. Na de looptest in week ' + M.SEIZOEN.tests.loop[0] + ' rekent de app opnieuw.');
+    if (ro.fiets.length) { hok.appendChild(tabel('Fietsen, binnen', 'Watt', ro.fiets)); regels.push('Buiten rijd je op hartslag en gevoel.'); }
+    else regels.push('Vermogen voor binnen volgt na de fietstest in week ' + M.SEIZOEN.tests.fiets[0] + '.');
+    var lt = laatsteTest('loop'), ft = laatsteTest('fiets');
+    if (lt) regels.push('Looptest van ' + M.datumKort(lt.datum) + ': drempelhartslag ' + lt.uitslag.drempelHartslag + (lt.uitslag.drempelTempo ? ', drempeltempo ' + lt.uitslag.drempelTempo + ' per km' : '') + '.' +
+      (loop && loop.drempel && Math.abs(loop.drempel - lt.uitslag.drempelHartslag) > 1 ? ' In intervals.icu staat ' + loop.drempel + ': zet die gelijk aan je test.' : ''));
+    if (ft) regels.push('Fietstest van ' + M.datumKort(ft.datum) + ': drempelvermogen ' + ft.uitslag.drempelVermogen + ' watt' + (ft.uitslag.testHartslag ? ', hartslag in de test ' + ft.uitslag.testHartslag : '') + '.');
+    if (!lt && !ft && (loop || fiets)) regels.push('Nog geen test ingevuld. De looptest staat in week ' + M.SEIZOEN.tests.loop.join(' en ') + ', de fietstest in week ' + M.SEIZOEN.tests.fiets.join(' en ') + '.');
+    regels.forEach(function (r) { hok.appendChild(h('p', { class: 'bron' }, r)); });
+    return hok;
+  }
   function tekenVorm() {
     var blad = $('blad-vorm'); blad.textContent = '';
     var nuW = huidigeWeek(), wel = Object.keys(S.wel).map(function (k) { return S.wel[k]; });
@@ -1154,7 +1202,7 @@
         h('div', { class: 'wat' }, [h('strong', null, 'Trainingen'), h('span', { class: 'st ' + (gepland ? (op ? 'goed' : 'let') : '') }, gepland ? (op ? 'Op schema' : 'Minder dan gepland') + ', laatste 4 weken' : 'Nog geen weken gehad')]),
         h('span', { class: 'w' }, gepland ? gedaan + ' / ' + gepland : '-')
       ]),
-      h('p', { class: 'bron' }, 'De staafjes zijn de laatste 7 dagen. De laatste is vandaag. De hoogte laat het verschil tussen de dagen zien.')
+      h('p', { class: 'bron' }, 'De staafjes zijn de laatste 7 dagen.')
     ])));
 
     // gedaan van gepland, per week
@@ -1194,7 +1242,7 @@
     }).concat([h('span', null, [h('span', { class: 'stip', style: 'background:var(--accent);height:3px;width:14px;vertical-align:middle' }), 'gepland'])]))]));
     blad.appendChild(h('details', { class: 'alstabel' }, [h('summary', null, 'Bekijk de weken als tabel'), h('div', { class: 'kaart tabel' }, h('table', null, [
       h('thead', null, h('tr', null, ['Week van', 'Zwemmen', 'Fietsen', 'Lopen', 'Kracht', 'Gepland'].map(function (k4) { return h('th', null, k4); }))), h('tbody', null, tabelRijen)]))]));
-    if (weken.some(function (c) { return c.kaal; })) blad.appendChild(h('div', { class: 'melding' }, [h('strong', null, 'Van sommige trainingen komt alleen de datum binnen. '), 'Vul bij die trainingen zelf in of je ze hebt gedaan en hoe zwaar ze waren. De app rekent dan daarmee.']));
+    if (weken.some(function (c) { return c.kaal; })) blad.appendChild(h('div', { class: 'melding' }, [h('strong', null, 'Van sommige trainingen komt alleen de datum binnen. '), 'Vul bij die trainingen zelf in of je ze hebt gedaan en hoe zwaar ze waren.']));
 
     // wat ze zelf invulde, 14 dagen
     blad.appendChild(h('h2', null, 'Wat je de laatste twee weken invulde'));
@@ -1204,7 +1252,10 @@
       raster.appendChild(h('div', { class: 'regel' }, [h('span', null, p[1])].concat(dagen.map(function (d) { var v = (S.wel[d] || {})[p[0]]; return h('span', { class: 'v' + (v ? ' v' + v : ''), title: datumLang(d) }, v || '·'); }))));
     });
     blad.appendChild(raster);
-    blad.appendChild(h('p', { class: 'bron' }, '1 = goed, 4 = slecht. Een punt betekent: die dag niets ingevuld.'));
+    blad.appendChild(h('p', { class: 'bron' }, '1 = goed, 4 = slecht.'));
+
+    blad.appendChild(h('h2', null, 'Je zones en tempo'));
+    blad.appendChild(zoneKaart());
 
     blad.appendChild(h('h2', null, 'Wanneer je stopt of hulp zoekt'));
     var sein = function (kleur, kop, tekst) { return h('div', { class: 'sein' }, [h('i', { style: 'background:var(--' + kleur + ')' }), h('div', null, [h('strong', null, kop + ' '), tekst])]); };
@@ -1276,7 +1327,7 @@
     } }, [
       h('fieldset', { class: 'vraag' }, [h('legend', null, 'Op welke dagen train je niet?'),
         h('div', { class: 'keuze zeven' }, M.DAGKORT.map(function (naam, i) { return h('label', null, [h('input', { type: 'checkbox', name: 'vrij', value: i, checked: nu.indexOf(i) >= 0, 'aria-label': M.DAGEN[i] }), h('span', null, naam)]); }))]),
-      h('small', { style: 'display:block;color:var(--zacht);margin-top:8px' }, 'Geldt voor elke week die je hierna in je agenda zet. Staan er al trainingen in je agenda, dan vraagt de app na het bewaren of die mee moeten schuiven.'),
+      h('small', { style: 'display:block;color:var(--zacht);margin-top:8px' }, 'Staan er al trainingen in je agenda, dan vraagt de app of die mee moeten schuiven.'),
       beeld, fout, h('button', { type: 'submit', class: 'knop stil', style: 'margin-top:14px' }, 'Bewaar')
     ]);
     blad.appendChild(h('h2', { id: 'vrije-dagen', style: 'scroll-margin-top:80px' }, 'Je vrije dagen'));

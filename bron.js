@@ -64,7 +64,8 @@
   }
   /* De tekst die bij de training in de agenda en op het horloge komt. */
   function beschrijving(sessie, uitleg) {
-    var r = ['Doel: ' + sessie.doel, 'Gevoel: ' + sessie.gevoel];
+    var r = ['Doel: ' + sessie.doel, 'Gevoel: ' + sessie.gevoel], richt = M.richtVan(sessie);
+    if (richt.length) r.push((sessie.sport === 'loop' ? 'Tempo per km: ' : 'Binnen, in watt: ') + richt.map(function (x) { return x.naam + ' ' + x.tekst; }).join(', '));
     if (sessie.moment) r.push('Wanneer: ' + sessie.moment);
     r.push('');
     sessie.opbouw.forEach(function (o, i) { r.push((i + 1) + '. ' + o); });
@@ -146,7 +147,7 @@
 
   // ---------- voorbeeld ----------
   var VOORBEELD_VANDAAG = M.plusDagen(M.SEIZOEN.start, 16); // woensdag in week 3
-  var OPSLAG = 'so-voorbeeld-3'; // nieuw nummer bij een andere startdatum: oude voorbeeldgegevens kloppen dan niet meer
+  var OPSLAG = 'so-voorbeeld-4'; // nieuw nummer bij een andere startdatum: oude voorbeeldgegevens kloppen dan niet meer
   function willekeur(zaad) { var s = zaad; return function () { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
 
   function maakVoorbeeld() {
@@ -177,6 +178,8 @@
         dag(s.datum).eigen.l[s.id] = ['g', rpe];
       });
     });
+    // de looptest van week 2 is ingevuld, zodat het voorbeeld de zones met een uitslag laat zien
+    M.maakWeek(2).forEach(function (s) { if (s.soort === 'test' && s.sport === 'loop') { dag(s.datum).eigen.t = { loop: [172, 6.4] }; } });
     // wat het horloge mat, 60 dagen terug; de laatste dagen iets minder hersteld
     for (var t = 60; t >= 0; t--) {
       var d = dag(M.plusDagen(vandaag, -t));

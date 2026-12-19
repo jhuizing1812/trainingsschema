@@ -411,8 +411,9 @@
     // kuit
     'Kuitheffen op één been': { teken: zijaanzicht, soort: 'kracht', knie: [-1, 1], tijden: [[0.8, 'power2.out'], [1.4, 'power1.inOut']],
       vast: function (g) { blok(104, 124, 54, 9)(g); g.appendChild(el('line', { class: 'ding-lijn', x1: 126, x2: 126, y1: 30, y2: 124 })); },
-      houdingen: [{ heup: [99, 69], romp: 2, voetN: [98, 127], teenN: [12, -3], voetV: { h: [-14, 36] }, teenV: [-2, 8], handN: [124, 52], handV: [124, 52] },
-        { heup: [101, 57], romp: 2, voetN: [100, 115], teenN: [10, 9], voetV: { h: [-14, 36] }, teenV: [-2, 8], handN: [124, 52], handV: [124, 52] }] },
+      // het vrije been hangt gebogen achter het standbeen: de knie wijst omlaag en iets naar voren, de voet is achter opgetild
+      houdingen: [{ heup: [99, 69], romp: 2, voetN: [98, 127], teenN: [12, -3], knieV: [103, 98], voetV: [80, 114], teenV: [-3, 8], handN: [124, 52], handV: [124, 52] },
+        { heup: [101, 57], romp: 2, voetN: [100, 115], teenN: [10, 9], knieV: [105, 86], voetV: [82, 102], teenV: [-3, 8], handN: [124, 52], handV: [124, 52] }] },
     'Kuitheffen zittend': { teken: zijaanzicht, soort: 'kracht', tijden: [[0.8, 'power2.out'], [1.4, 'power1.inOut']],
       vast: function (g) { bank(48, 100, 50)(g); blok(113, 122, 24, 11)(g); }, spul: gewichtOp('knieN', 0, -9, 6),
       houdingen: [{ heup: [78, 96], romp: 3, voetN: [108, 125], voetV: [105, 125], teenN: [11, -3], teenV: [11, -3], handN: { h: [27, -9] }, handV: { h: [27, -9] } },
@@ -441,9 +442,13 @@
     'Zijplank': { teken: zijaanzicht, soort: 'kracht', spul: rechteLijn, elleboog: [1, -1], knie: [1, 1], tijden: [[1.0, 'power2.out'], [1.2, 'power1.inOut']], wacht: 0.6,
       houdingen: [{ heup: [102, 123], romp: 62, voetN: [45, 128], voetV: [45, 124], teenN: [3, -7], teenV: [3, -7], handN: [156, 127], handV: { s: [-6, -40] } },
         { heup: [101.5, 115], romp: 76, voetN: [45, 128], voetV: [45, 124], teenN: [3, -7], teenV: [3, -7], handN: [156, 127], handV: { s: [-6, -40] } }] },
-    'Zijwaarts been heffen': { teken: zijaanzicht, soort: 'kracht', elleboog: [-1, 1], tijden: [[0.9, 'power2.out'], [1.3, 'power1.inOut']],
-      houdingen: [{ heup: [106, 121], romp: -90, voetN: [163, 118], voetV: [163.5, 124], teenN: [2, -8], teenV: [2, -8], handN: { h: [-2, -7] }, handV: [36, 124] },
-        { heup: [106, 121], romp: -90, voetN: [156, 93], voetV: [163.5, 124], teenN: [2, -8], teenV: [2, -8], handN: { h: [-2, -7] }, handV: [36, 124] }] },
+    // op de zij, schuin van boven bekeken (net als de schelp): beide benen gestrekt, alleen het bovenste been gaat omhoog en het bekken blijft stil
+    'Zijwaarts been heffen': { teken: ruimtefiguur, soort: 'kracht', boven: 28, schaal: 1.1, midden: [105, 118], ver: ['beenL', 'armL'], vast: matje(-74, 66, -20, 34),
+      volgorde: ['armL', 'beenL', 'romp', 'kop', 'beenR', 'armR'], tijden: [[0.9, 'power2.out'], [1.3, 'power1.inOut']],
+      houdingen: [[57, 14], [47, 51]].map(function (voet) {
+        return met(ZIJ, { heup: [0, 12, 0], schouder: [-36, 18, 0], hoofd: [-54, 14, 2], voet: { L: [57, 5, 0], R: [voet[0], voet[1], 0] }, teen: { L: [1, 0, 8], R: [1, 0, 8] },
+          knie: { L: [0, 0, 1], R: [0, 0, 1] }, hand: { L: [-68, 4, 4], R: [-20, 3, 22] }, elleboog: { L: [0, 0, 1], R: [0.2, 0.6, 1] } });
+      }) },
     'Kopenhagen-plank': { teken: ruimtefiguur, soort: 'kracht', boven: 16, schaal: 1.12, midden: [98, 124], ver: ['beenL'], tijden: [[1.0, 'power2.out'], [1.2, 'power1.inOut']], wacht: [1.3, 0.3],
       vast: function (g, scherm) { matje(-74, 74, -26, 30)(g, scherm); bankRuimte(g, scherm, -70, -40, 15, 34); },
       houdingen: [met(ZIJ, { schouder: [40, 39, 0], heup: [9, 21, 0], hoofd: [59, 42, 2], voet: { L: [-46, 5, 0], R: [-48, 38, 0] }, teen: { L: [-1, 0, 8], R: [-1, 0, 8] }, knie: { L: [0, 0, 1], R: [0, 0, 1] },
