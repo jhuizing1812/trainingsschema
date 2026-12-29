@@ -308,10 +308,26 @@ test('te veel trainen wordt opgemerkt', function () {
 test('duur van de krachttraining volgt uit de oefeningen', function () {
   for (var w = 1; w < N; w++) M.maakWeek(w).forEach(function (s) {
     if (s.sport !== 'kracht') return;
-    is(s.minuten, M.krachtDuur(w, s.kracht), 'week ' + w + ' ' + s.sleutel);
+    // de lichte versie (op de dag van de looptest) is 1 of 2 series en duurt zes tiende van de gewone
+    var verwacht = s.soort === 'benen-licht' ? Math.max(15, Math.round(M.krachtDuur(w, s.kracht) * 0.6 / 5) * 5) : M.krachtDuur(w, s.kracht);
+    is(s.minuten, verwacht, 'week ' + w + ' ' + s.sleutel);
     waar(s.minuten >= 15 && s.minuten <= 55, 'week ' + w + ' ' + s.sleutel + ': ' + s.minuten + ' min');
   });
   waar(M.krachtDuur(11, 'a') >= 45, 'zware weken duren langer: ' + M.krachtDuur(11, 'a')); waar(M.krachtDuur(12, 'a') < M.krachtDuur(11, 'a'), 'herstelweek korter');
+});
+
+test('de looptest met de afstand in meters geeft hetzelfde tempo als in kilometers', function () {
+  is(M.testUitslag('loop', { hartslag: 172, km: 6400 }).drempelTempoSec, M.testUitslag('loop', { hartslag: 172, km: 6.4 }).drempelTempoSec);
+  is(M.testUitslag('loop', { hartslag: 172, km: 6.4 }).drempelTempo, '4:41');
+});
+test('het voorstel noemt de minuten die de week echt telt', function () {
+  var v = M.stelWeekVoor({ w: 5, vorige: [{ w: 2, gepland: 465, gedaan: 300 }, { w: 3, gepland: 450, gedaan: 310 }, { w: 4, gepland: 350, gedaan: 320 }] });
+  is(v.soort, 'rustiger'); var uren = Math.floor(M.weekTotaal(v.sessies).alles / 60), min = M.weekTotaal(v.sessies).alles % 60;
+  waar(v.redenen[0].indexOf('deze week wordt ' + uren + ' u ' + (min < 10 ? '0' : '') + min) >= 0, v.redenen[0]); waar(v.redenen.join('').indexOf('{') < 0, 'geen invulteken in de tekst');
+});
+test('de looplimiet meldt hoeveel een loop korter wordt', function () {
+  var geen = M.stelWeekVoor({ w: 1, vorige: [], langsteLoop: 0 }); is(geen.loopKorter.was, 65); is(geen.loopKorter.nu, 30);
+  var gewoon = M.stelWeekVoor({ w: 1, vorige: [], langsteLoop: 100 }); is(gewoon.loopKorter, null);
 });
 
 test('een heel korte loop krijgt geen stap van 0 minuten', function () {

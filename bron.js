@@ -43,7 +43,8 @@
     var kaal = !a.type && !a.moving_time; // alleen een verwijzing, geen inhoud (zo geeft intervals.icu Strava door, en straks mogelijk Garmin)
     return {
       id: String(a.id), datum: String(a.start_date_local || '').slice(0, 10), sport: TYPE_NAAR_SPORT[a.type] || (kaal ? 'onbekend' : 'anders'),
-      minuten: Math.round((a.moving_time || a.elapsed_time || 0) / 60), rpe: a.icu_rpe || null, belasting: a.icu_training_load || null,
+      // Bij baanzwemmen telt het horloge de rust aan de kant niet als bewegen. Het plan rekent met de hele training.
+      minuten: Math.round(((TYPE_NAAR_SPORT[a.type] === 'zwem' ? a.elapsed_time || a.moving_time : a.moving_time || a.elapsed_time) || 0) / 60), rpe: a.icu_rpe || null, belasting: a.icu_training_load || null,
       naam: a.name || '', kaal: kaal
     };
   }
@@ -86,11 +87,27 @@
   }
 
   // ---------- intervals.icu ----------
-  function IntervalsBron(sleutel) { this.sleutel = sleutel; this.soort = 'intervals'; }
+  /* Meekijken: iemand anders dan de sporter opent haar schema op een eigen toestel. Lezen mag, schrijven niet.
+     Er zitten twee sloten op: hier weigert de bron alles wat geen GET is, en alleenLezen() hieronder vervangt elke
+     schrijfactie door een weigering. Zo kan een nieuwe knop in de app nooit per ongeluk in haar agenda schrijven. */
+  var MEEKIJKTEKST = 'Je kijkt mee: dit toestel verandert niets.';
+  var SCHRIJVERS = ['schrijfWelzijn', 'schrijfTraining', 'wisTraining', 'verplaatsTraining', 'schrijfZwaarte'];
+  function alleenLezen(bron) {
+    bron.alleenLezen = true;
+    SCHRIJVERS.forEach(function (m) { bron[m] = function () { return Promise.reject(fout('meekijken', MEEKIJKTEKST)); }; });
+    return bron;
+  }
+  function IntervalsBron(sleutel, opties) { this.sleutel = sleutel; this.soort = 'intervals'; this.alleenLezen = !!(opties && opties.alleenLezen); }
+  IntervalsBron.prototype.wacht = 25000; // milliseconden
   IntervalsBron.prototype.vraag = function (methode, pad, inhoud) {
+    if (this.alleenLezen && methode !== 'GET') return Promise.reject(fout('meekijken', MEEKIJKTEKST));
     var opties = { method: methode, headers: { Authorization: 'Basic ' + btoa('API_KEY:' + this.sleutel), Accept: 'application/json' } };
     if (inhoud !== undefined) { opties.headers['Content-Type'] = 'application/json'; opties.body = JSON.stringify(inhoud); }
-    return fetch(API + pad, opties).then(function (r) {
+    // Zwak bereik: het net antwoordt soms niet in plaats van te weigeren. Na 25 seconden telt dat als geen verbinding.
+    var klok = null, stop = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    if (stop) { opties.signal = stop.signal; klok = setTimeout(function () { stop.abort(); }, this.wacht); }
+    var klaar = function (x) { clearTimeout(klok); return x; };
+    return fetch(API + pad, opties).then(klaar, function (e) { clearTimeout(klok); throw e; }).then(function (r) {
       if (r.status === 401) throw fout('sleutel', 'De sleutel klopt niet of is ingetrokken.', 401);
       if (r.status === 403) throw fout('toegang', 'intervals.icu staat dit niet toe voor dit onderdeel.', 403);
       if (r.status === 429) throw fout('druk', 'intervals.icu vraagt om even te wachten. Probeer het over een paar minuten opnieuw.', 429);
@@ -230,6 +247,6 @@
   VoorbeeldBron.prototype.schrijfZwaarte = function (id, rpe) { this.d.activiteiten.forEach(function (a) { if (a.id === id) a.rpe = rpe; }); this.bewaar(); return klaar(null); };
   VoorbeeldBron.prototype.vandaag = function () { return VOORBEELD_VANDAAG; };
 
-  return { IntervalsBron: IntervalsBron, VoorbeeldBron: VoorbeeldBron, leesOpmerking: leesOpmerking, maakOpmerking: maakOpmerking,
+  return { IntervalsBron: IntervalsBron, VoorbeeldBron: VoorbeeldBron, alleenLezen: alleenLezen, SCHRIJVERS: SCHRIJVERS, leesOpmerking: leesOpmerking, maakOpmerking: maakOpmerking,
     beschrijving: beschrijving, vormZones: vormZones, vormActiviteit: vormActiviteit, vormWelzijn: vormWelzijn, vormAfspraak: vormAfspraak, welzijnNaarApi: welzijnNaarApi };
 });

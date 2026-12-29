@@ -13,7 +13,8 @@ self.addEventListener('fetch', function (ev) {
   var vraag = ev.request, url = new URL(vraag.url);
   if (vraag.method !== 'GET' || url.origin !== self.location.origin) return;
   ev.respondWith(fetch(vraag).then(function (antwoord) {
-    if (antwoord && antwoord.ok) { var kopie = antwoord.clone(); caches.open(KAST).then(function (kast) { kast.put(vraag, kopie); }); }
+    // de versiecontrole vraagt index.html?nu=<tijd>: elke keer een nieuw adres, dat hoeft niet bewaard
+    if (antwoord && antwoord.ok && !url.searchParams.has('nu')) { var kopie = antwoord.clone(); caches.open(KAST).then(function (kast) { kast.put(vraag, kopie); }); }
     return antwoord;
   }, function () {
     // geen verbinding: de bewaarde kopie, desnoods zonder het stuk achter het vraagteken (de versiecontrole vraagt index.html?nu=...)

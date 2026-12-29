@@ -4,7 +4,7 @@
   'use strict';
   var M = window.Motor, B = window.Bron, N = M.AANTAL_WEKEN; // N = aantal weken van het seizoen
   var S = { bron: null, vandaag: null, naam: '', act: [], wel: {}, agenda: [], geladen: false, weekZicht: null, open: {}, wijzigCheckin: false, van: null, tot: null };
-  var OPSLAG_SLEUTEL = 'so-sleutel', OPSLAG_AFGEWEZEN = 'so-afgewezen', OPSLAG_NAAM = 'so-naam', OPSLAG_KOPIE = 'so-laatst';
+  var OPSLAG_SLEUTEL = 'so-sleutel', OPSLAG_AFGEWEZEN = 'so-afgewezen', OPSLAG_NAAM = 'so-naam', OPSLAG_KOPIE = 'so-laatst', OPSLAG_MEEKIJKEN = 'so-meekijken';
   var BLADEN = ['vandaag', 'week', 'seizoen', 'kracht', 'vorm', 'waarom', 'instellingen'];
   var MAAND_LANG = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
   var VELDEN = [
@@ -86,6 +86,7 @@
       h('button', { class: 'tekstknop', onclick: function () { window.location.reload(); } }, 'Nu vernieuwen')]);
   }
   /* Geeft true als de pagina opnieuw laadt. Herladen gebeurt één keer per nieuwe versie; helpt dat niet, dan komt er een melding. */
+  var eersteControle = Promise.resolve(false); // de versiecontrole bij het openen; daarna wordt pas iets weggeschreven
   function controleerVersie() {
     if (!VERSIE) return Promise.resolve(false);
     return liveVersie().then(function (live) {
@@ -100,13 +101,19 @@
   }
 
   // ---------- gegevens ----------
+  /* Meekijken (Instellingen, bij het koppelen): dezelfde schermen als de sporter, maar dit toestel schrijft niets weg
+     en zet geen week in de agenda. De bron weigert elke schrijfactie; zie bron.js. */
   function start() {
     var sleutel = lees(OPSLAG_SLEUTEL);
-    S.bron = sleutel ? new B.IntervalsBron(sleutel) : new B.VoorbeeldBron();
-    laad();
+    S.meekijken = lees(OPSLAG_MEEKIJKEN) === '1';
+    S.bron = sleutel ? new B.IntervalsBron(sleutel, { alleenLezen: S.meekijken }) : new B.VoorbeeldBron();
+    if (S.meekijken) S.bron = B.alleenLezen(S.bron); else if (S.bron.soort === 'intervals') houdKopieBij(S.bron);
+    return laad();
   }
   function laad() {
     S.geladen = false; S.schuifMee = null; S.vandaag = S.bron.vandaag();
+    var beurt = S.laadBeurt = (S.laadBeurt || 0) + 1, bron = S.bron; // een later begonnen ophaalronde gaat voor: een oud antwoord mag de nieuwe gegevens niet vervangen
+    var verlopen = function () { return beurt !== S.laadBeurt || bron !== S.bron; };
     // alles vanaf zes weken voor het schema, zodat het seizoensoverzicht ook in juli nog laat zien wat er in december is gedaan
     var vroeg = M.plusDagen(M.SEIZOEN.start, -42), kort = M.plusDagen(S.vandaag, -77);
     S.van = vroeg < kort ? vroeg : kort; S.tot = M.plusDagen(S.vandaag, 28);
@@ -114,17 +121,21 @@
     BLADEN.forEach(function (b) { $('blad-' + b).classList.remove('aan'); });
     return Promise.all([S.bron.sporter(), S.bron.activiteiten(S.van, S.vandaag), S.bron.welzijn(S.van, S.vandaag), S.bron.agenda(M.weekStart(Math.max(1, M.weekNummer(S.van))), S.tot)])
       .then(function (r) {
+        if (verlopen()) return;
         vul(r); bewaarKopie(r);
         S.geladen = true; S.zonderNet = false; S.weekZicht = null; $('laden').hidden = true; teken();
-        autoWeek();
+        // eerst dubbele afspraken weg, en pas schrijven als vaststaat dat de pagina niet herlaadt voor een nieuwe versie
+        ruimDubbelOp().then(function () { return eersteControle; }).then(function (herlaadt) { if (!herlaadt && !verlopen()) autoWeek(); }, function () { if (!verlopen()) autoWeek(); });
       }, function (e) {
+        if (verlopen()) return;
         $('laden').hidden = true;
         // Geen verbinding (in de sportschool, onderweg): dan de gegevens van de laatste keer, om te lezen. Opslaan lukt pas weer met verbinding.
-        var kopie = e && e.code === 'verbinding' ? leesKopie() : null;
+        // Ook als intervals.icu zelf even niet meewerkt (storing, te druk): liever de trainingen van de laatste keer dan een leeg scherm.
+        var kopie = e && (e.code === 'verbinding' || e.code === 'server' || e.code === 'druk') ? leesKopie() : null;
         if (kopie) {
           vul(kopie.r); S.geladen = true; S.zonderNet = true; S.weekZicht = null; teken();
           var geen = $('storing'); geen.hidden = false; geen.textContent = '';
-          voegToe(geen, [h('strong', null, 'Geen verbinding. '), 'Je ziet de gegevens van ' + kopie.wanneer + '. Opslaan lukt pas weer met verbinding. ', h('button', { class: 'tekstknop', onclick: laad }, 'Opnieuw proberen')]);
+          voegToe(geen, [h('strong', null, e.code === 'verbinding' ? 'Geen verbinding. ' : 'intervals.icu is niet bereikbaar. '), 'Je ziet de gegevens van ' + kopie.wanneer + '. Opslaan lukt pas weer met verbinding. ', h('button', { class: 'tekstknop', onclick: laad }, 'Opnieuw proberen')]);
           return;
         }
         var st = $('storing'); st.hidden = false; st.textContent = '';
@@ -148,6 +159,26 @@
     if (S.bron.soort !== 'intervals') return;
     var nu = new Date(), tijd = (nu.getHours() < 10 ? '0' : '') + nu.getHours() + ':' + (nu.getMinutes() < 10 ? '0' : '') + nu.getMinutes();
     try { schrijf(OPSLAG_KOPIE, JSON.stringify({ wanneer: datumLang(M.naarIso(nu)) + ', ' + tijd, r: r })); } catch (e) { /* te groot of geen opslag: dan zonder kopie */ }
+  }
+  /* Wat ze tijdens het gebruik verandert (een training verplaatst, ingevuld hoe ze zich voelt) moet ook in die kopie
+     komen: anders ziet ze zonder verbinding de stand van het moment van openen. Elke geslaagde schrijfactie werkt de kopie
+     kort daarna bij, als het scherm de wijziging heeft verwerkt. */
+  var kopieKlok = 0;
+  function houdKopieBij(bron) {
+    B.SCHRIJVERS.forEach(function (m) {
+      var echt = bron[m];
+      bron[m] = function () {
+        return echt.apply(bron, arguments).then(function (x) {
+          clearTimeout(kopieKlok);
+          kopieKlok = setTimeout(function () {
+            if (S.bron !== bron || !S.geladen || S.zonderNet) return; // ontkoppeld of opnieuw gestart: niets van het oude account bewaren
+            bewaarKopie([{ naam: S.profielNaam, zones: S.zones }, S.act, Object.keys(S.wel).map(function (d) { return S.wel[d]; }), S.agenda]);
+          }, 1500);
+          return x;
+        });
+      };
+    });
+    return bron;
   }
   function leesKopie() {
     if (S.bron.soort !== 'intervals') return null;
@@ -305,7 +336,9 @@
       var zo = M.plusDagen(M.weekStart(c.w), 6);
       if (zo >= S.vandaag) {
         // De week loopt nog: tel wat gedaan is plus wat er nog gepland staat. Zo is het voorstel op zondag en op maandag hetzelfde.
-        if (!c.sessies.length) return { w: c.w, gepland: null, gedaan: null };
+        // Stond er niets van de app in (de week voor de start, of een week die ze oversloeg), dan is er geen plan om bij op te tellen.
+        // Op zondag is de week bijna om: dan telt wat ze deed, zodat het voorstel op zondag en op maandag hetzelfde is.
+        if (!c.sessies.length) return M.dagVanWeek(S.vandaag) === 6 ? { w: c.w, gepland: c.gepland, gedaan: c.gedaan, loopt: true } : { w: c.w, gepland: null, gedaan: null };
         var k = koppel(c.sessies), rest = 0;
         c.sessies.forEach(function (s) { var st = statusVan(s, k); if (st === 'vandaag' || st === 'komt') rest += s.minuten; });
         return { w: c.w, gepland: c.gepland, gedaan: c.gedaan + rest, loopt: true };
@@ -358,7 +391,7 @@
      zondag ook de volgende. Wijkt het voorstel af (een kleinere stap, rustig beginnen, een lichtere week), dan kiest zij zelf onder Week.
      Een week die half is weggeschreven wordt afgemaakt. Lukt het niet, dan blijft de knop onder Week staan. */
   function autoWeek() {
-    if (S.autoBezig || S.zonderNet || !S.geladen) return;
+    if (S.autoBezig || S.zonderNet || S.meekijken || !S.geladen) return;
     S.autoGeprobeerd = S.autoGeprobeerd || {};
     var nuW = huidigeWeek(), kandidaten = [];
     if (nuW >= 1 && nuW <= N) kandidaten.push(nuW);
@@ -367,18 +400,43 @@
     kandidaten.some(function (k) {
       if (S.autoGeprobeerd[k]) return false;
       var staat = sessiesVanWeek(k), wk = goedgekeurd(k);
-      if (wk && !wk.af && staat.length) { werk = { w: k, wk: wk }; return true; }       // half weggeschreven: afmaken
+      if (wk && !wk.af) { werk = { w: k, wk: wk }; return true; }                       // onderbroken, ook voor de eerste training: afmaken
       if (staat.length || wk) return false;                                             // staat er al, of ze koos al
       var voorstel = weekVoorstel(k);
       if (voorstel.soort !== 'plan' || voorstel.teVeel || !voorstel.sessies.length) return false; // afwijkend: haar keuze
+      // Scheelt de looplimiet een kwart of meer (er is van de laatste 30 dagen geen of bijna geen loop bekend), dan eerst laten zien:
+      // dat kan ook een koppeling zijn die haar lopen niet doorgeeft.
+      if (voorstel.loopKorter && voorstel.loopKorter.nu < voorstel.loopKorter.was * 0.75) return false;
       werk = { w: k, wk: { m: voorstel.minuten, r: voorstel.rustig, l: voorstel.langsteLoop } };
       return true;
     });
     if (!werk) return;
-    S.autoGeprobeerd[werk.w] = 1; S.autoBezig = werk.w; teken();
+    S.autoGeprobeerd[werk.w] = 1; S.autoBezig = werk.w; tekenBehoudInvoer();
     zetWeek(werk.w, werk.wk).then(function () {
-      S.autoBezig = null; bericht('Week ' + werk.w + ' staat in je agenda en gaat naar je horloge'); teken(); autoWeek();
-    }, function () { S.autoBezig = null; teken(); });
+      S.autoBezig = null; bericht('Week ' + werk.w + ' staat in je agenda en gaat naar je horloge'); tekenBehoudInvoer(); autoWeek();
+    }, function (e) {
+      // Niet stil laten mislukken: zeggen wat er is, en bij de volgende keer ophalen opnieuw proberen.
+      S.autoBezig = null; delete S.autoGeprobeerd[werk.w];
+      bericht('Week ' + werk.w + ' staat nog niet in je agenda. ' + ((e && e.message) || '') + ' Kijk onder Week.'); tekenBehoudInvoer();
+    });
+  }
+  /* Opnieuw tekenen zonder weg te gooien wat ze net aantikte of typte bij "Hoe voel je je". Het klaarzetten van een week loopt
+     op de achtergrond en tekent als het klaar is; Vandaag volgt dan bij de eerstvolgende gewone tekenbeurt (na het opslaan). */
+  function tekenBehoudInvoer() {
+    var f = document.querySelector('#blad-vandaag form.kaart'), tekst = f && f.querySelector('textarea');
+    S.houdVandaag = !!(f && (f.querySelector('input:checked') || (tekst && tekst.value)));
+    teken(); S.houdVandaag = false;
+  }
+  /* Twee toestellen die tegelijk een week klaarzetten schrijven elke training dubbel. De app toont er dan een; de andere
+     blijft in de agenda en op het horloge staan. Daarom bij het ophalen: van elke training met dezelfde naam blijft de eerste. */
+  function ruimDubbelOp() {
+    if (S.zonderNet || S.meekijken || S.bron.soort !== 'intervals') return Promise.resolve();
+    var gezien = {}, weg = [];
+    S.agenda.forEach(function (a) { if (!/^so-w\d\d-/.test(a.naam)) return; if (gezien[a.naam]) weg.push(a); else gezien[a.naam] = 1; });
+    if (!weg.length) return Promise.resolve();
+    return naElkaar(weg, function (a) {
+      return S.bron.wisTraining(a.afspraakId).then(function () { S.agenda = S.agenda.filter(function (x) { return x.afspraakId !== a.afspraakId; }); });
+    }).then(function () { teken(); }, function () { /* lukt het nu niet, dan de volgende keer */ });
   }
   /* Een week die al in de agenda staat een andere omvang geven (lichter, of terug naar het plan). Alleen de trainingen die nog
      komen veranderen; elke training houdt de dag waarop hij staat. Wat in de nieuwe week niet meer voorkomt vervalt, wat erbij komt wordt toegevoegd. */
@@ -418,7 +476,7 @@
     else links.textContent = 'Seizoen afgelopen';
     if (dagen > 0) voegToe(rechts, [h('b', null, dagen), dagen === 1 ? ' dag tot de start' : ' dagen tot de start']);
     else if (dagen === 0) voegToe(rechts, h('b', null, 'Vandaag is de wedstrijd'));
-    $('voorbeeldpil').hidden = S.bron.soort !== 'voorbeeld';
+    var pil = $('voorbeeldpil'); pil.textContent = S.meekijken ? 'Meekijken' : 'Voorbeeld'; pil.hidden = !S.meekijken && S.bron.soort !== 'voorbeeld';
   }
 
   /* De vorm van een training als staafjes: breedte = minuten, hoogte = zwaarte. */
@@ -923,11 +981,11 @@
     ]));
     if (M.plekInSchema(w)) blad.appendChild(h('p', { class: 'plek', style: 'text-align:center;margin-left:auto;margin-right:auto' }, M.plekInSchema(w)));
 
-    var nietAf = function (e) { teken(); bericht('Niet alles is opgeslagen. ' + ((e && e.message) || '') + ' Probeer het opnieuw.'); };
+    var nietAf = function (e) { teken(); bericht(e && e.code === 'meekijken' ? e.message : 'Niet alles is opgeslagen. ' + ((e && e.message) || '') + ' Probeer het opnieuw.'); };
     var wk = goedgekeurd(w);
     if (inAgenda.length && wk && !wk.af && w >= Math.max(1, nuW)) {
       var hoort = weekVolgens(w, wk), mist = hoort.filter(function (s) { return s.datum >= S.vandaag && !inAgenda.some(function (x) { return x.id === s.id; }); });
-      if (mist.length) blad.appendChild(h('div', { class: 'advies let', style: 'margin-top:18px' }, [
+      if (mist.length && S.autoBezig !== w) blad.appendChild(h('div', { class: 'advies let', style: 'margin-top:18px' }, [
         h('div', { class: 'stand' }, 'Niet af'),
         h('h3', null, 'Deze week staat maar half in je agenda'),
         h('p', { style: 'margin:0 0 8px' }, 'Het opslaan is onderbroken. Er ' + (mist.length === 1 ? 'mist nog 1 training' : 'missen nog ' + mist.length + ' trainingen') + ': ' + mist.map(function (s) { return s.titel.toLowerCase() + ' op ' + M.DAGEN[M.dagVanWeek(s.datum)]; }).join(', ') + '.'),
@@ -939,7 +997,7 @@
     if (voorstel && S.autoBezig === w) {
       blad.appendChild(h('div', { class: 'advies leeg', style: 'margin-top:18px' }, [h('div', { class: 'stand' }, 'Bezig'), h('h3', null, 'Deze week wordt in je agenda gezet')]));
     } else if (voorstel) {
-      var definitief = w <= Math.max(1, nuW) + 1, fout = h('p', { class: 'foutregel', role: 'alert' });
+      var definitief = w <= (nuW >= 1 ? nuW + 1 : 1), fout = h('p', { class: 'foutregel', role: 'alert' });
       var lichter = M.r5(voorstel.plan * 0.75); if (M.isHerstelweek(w) || w >= M.SEIZOEN.fasen[4].van || lichter >= voorstel.minuten) lichter = 0;
       var voorbij = w === nuW && voorstel.sessies.some(function (s) { return s.datum < S.vandaag; });
       blad.appendChild(h('div', { class: 'advies ' + (voorstel.soort === 'plan' && !voorstel.teVeel ? 'goed' : 'let'), style: 'margin-top:18px' }, [
@@ -1360,9 +1418,11 @@
     blad.appendChild(h('div', { class: 'bladkop' }, [h('p', { class: 'etiket' }, 'Instellingen'), h('h1', { id: 'kop-instellingen' }, gekoppeld ? 'Gekoppeld' : 'Koppel je gegevens')]));
     if (gekoppeld) {
       blad.appendChild(h('div', { class: 'kaart' }, [
-        h('p', { style: 'margin:0' }, [h('strong', null, 'De app leest en schrijft in je eigen intervals.icu-account' + (S.naam ? ' (' + S.naam + ').' : '.'))]),
+        h('p', { style: 'margin:0' }, [h('strong', null, S.meekijken
+          ? 'Je kijkt mee met het intervals.icu-account' + (S.naam ? ' van ' + S.naam : '') + '. Dit toestel verandert niets en zet niets in de agenda.'
+          : 'De app leest en schrijft in je eigen intervals.icu-account' + (S.naam ? ' (' + S.naam + ').' : '.'))]),
         h('div', { class: 'knoppen' }, [h('button', { type: 'button', class: 'knop stil', onclick: laad }, 'Gegevens opnieuw ophalen'),
-          h('button', { type: 'button', class: 'knop lijn', onclick: function () { schrijf(OPSLAG_SLEUTEL, null); schrijf(OPSLAG_KOPIE, null); start(); bericht('Ontkoppeld'); } }, 'Ontkoppel')])
+          h('button', { type: 'button', class: 'knop lijn', onclick: function () { schrijf(OPSLAG_SLEUTEL, null); schrijf(OPSLAG_KOPIE, null); schrijf(OPSLAG_MEEKIJKEN, null); start(); bericht('Ontkoppeld'); } }, 'Ontkoppel')])
       ]));
     } else {
       blad.appendChild(h('p', { class: 'onder' }, 'Je kijkt nu naar een voorbeeld met verzonnen gegevens. Koppel je eigen account om je echte trainingen te zien en trainingen naar je horloge te sturen.'));
@@ -1372,8 +1432,8 @@
         var veld = form.querySelector('input'), sleutel = veld.value.trim();
         if (!sleutel) { fout.textContent = 'Plak eerst je sleutel in het vak.'; veld.focus(); return; }
         doe(form.querySelector('button[type=submit]'), function () {
-          var proef = new B.IntervalsBron(sleutel);
-          return proef.sporter().then(function () { schrijf(OPSLAG_SLEUTEL, sleutel); S.bron = proef; location.hash = '#vandaag'; return laad(); });
+          var proef = new B.IntervalsBron(sleutel), mee = form.querySelector('input[name=meekijken]').checked;
+          return proef.sporter().then(function () { schrijf(OPSLAG_SLEUTEL, sleutel); schrijf(OPSLAG_MEEKIJKEN, mee ? '1' : null); location.hash = '#vandaag'; return start(); });
         }, fout).catch(function () {});
       } }, [
         h('ol', { class: 'stappen' }, [
@@ -1385,6 +1445,7 @@
         h('div', { class: 'veld', style: 'margin-top:14px' }, [h('label', { for: 'sleutel' }, 'Je sleutel van intervals.icu'),
           h('input', { id: 'sleutel', type: 'password', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' }),
           h('small', null, 'Geef deze sleutel aan niemand. Wie hem heeft kan bij je trainingsgegevens.')]),
+        h('label', { class: 'schakel', style: 'margin:4px 0 14px' }, [h('input', { type: 'checkbox', name: 'meekijken' }), h('span', null, 'Alleen meekijken: dit toestel verandert niets')]),
         fout, h('button', { type: 'submit', class: 'knop' }, 'Koppel')
       ]);
       blad.appendChild(form);
@@ -1412,7 +1473,7 @@
   }
   function teken() {
     tekenKracht(); tekenInstellingen();
-    if (S.geladen) { veilig(null, tekenRoute); veilig('vandaag', tekenVandaag); veilig('week', tekenWeek); veilig('seizoen', tekenSeizoen); veilig('vorm', tekenVorm); }
+    if (S.geladen) { veilig(null, tekenRoute); if (!S.houdVandaag) veilig('vandaag', tekenVandaag); veilig('week', tekenWeek); veilig('seizoen', tekenSeizoen); veilig('vorm', tekenVorm); }
     if (window.Oefening) window.Oefening.ruimOp();
     toonBlad();
   }
@@ -1446,6 +1507,6 @@
   if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0)
     navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; }).then(bewaarApp, function () { /* zonder sw.js werkt de app gewoon, alleen niet zonder verbinding */ });
   tekenKracht();
+  eersteControle = controleerVersie().then(null, function () { return false; });
   start();
-  controleerVersie();
 })();

@@ -734,7 +734,8 @@
     if (d.sport === 'zwem' && d.soort === 'vast' && deel != null && deel < 0.6) return klem(r5(d.basis * deel / 0.6), Math.min(45, d.basis), d.basis);
     if (d.sport !== 'kracht') return d.basis;
     var m = krachtDuur(w, d.soort === 'boven' ? 'b' : 'a'); // een herstelweek zit al in het aantal series
-    return kort ? Math.max(15, r5(m * 0.6)) : m;
+    // de lichte versie is 1 of 2 series met de helft van het gewicht: dat duurt ook korter
+    return kort || d.soort === 'benen-licht' ? Math.max(15, r5(m * 0.6)) : m;
   }
 
   function weekTotaal(sessies) {
@@ -889,6 +890,7 @@
 
   // ---------- volgende week voorstellen ----------
   /* invoer: {w, vorige:[{w, gepland, gedaan}] (laatste weken, oudste eerst, minuten), vermoeidheid7 (gemiddelde 1-4 of null), zwaarGevoeld (aantal)} */
+  var NU = '{nu}'; // in een reden: de minuten die de week echt telt, ingevuld als de trainingen zijn samengesteld
   function stelWeekVoor(invoer) {
     var w = invoer.w, plan = planMinuten(w), redenen = [], minuten = plan, soort = 'plan', rustig = false;
     // gedaan = null betekent: onbekend (geen gegevens). gedaan = 0 betekent: bekend dat er niet getraind is.
@@ -902,7 +904,7 @@
       var ervoor = getraind.length ? Math.max.apply(null, getraind.slice(-3).map(function (v) { return v.gedaan; })) : null;
       var deel = stil === 1 ? 0.7 : stil === 2 ? 0.5 : 0.4;
       minuten = Math.min(plan, r5((ervoor != null ? ervoor : plan) * deel)); soort = 'terugkomen'; rustig = stil >= 2;
-      redenen.push('Je hebt ' + (stil === 1 ? 'een week' : stil + ' weken') + ' niet of nauwelijks getraind. Deze week begin je daarom op ' + duur(minuten) +
+      redenen.push('Je hebt ' + (stil === 1 ? 'een week' : stil + ' weken') + ' niet of nauwelijks getraind. Deze week begin je daarom op ' + NU +
         (ervoor != null ? ', ongeveer ' + Math.round(deel * 100) + ' procent van wat je daarvoor deed' : '') + '.' +
         (rustig ? ' Alles is rustig; de intensieve trainingen komen volgende week terug.' : ''));
     } else {
@@ -916,8 +918,8 @@
         if (plan > grens) {
           minuten = grens; soort = 'rustiger';
           redenen.push(gat >= 0
-            ? 'Je bouwt nog terug op na je onderbreking. Vorige keer trainde je ' + duur(hoogste) + ', deze week wordt ' + duur(grens) + '. Het plan staat op ' + duur(plan) + '.'
-            : 'In je zwaarste van de laatste ' + laatsteDrie.length + (laatsteDrie.length === 1 ? ' week' : ' weken') + ' trainde je ' + duur(hoogste) + '. Het plan vraagt ' + duur(plan) + '. Dat is een te grote stap, dus deze week wordt ' + duur(grens) + '.');
+            ? 'Je bouwt nog terug op na je onderbreking. Vorige keer trainde je ' + duur(hoogste) + ', deze week wordt ' + NU + '. Het plan staat op ' + duur(plan) + '.'
+            : 'In je zwaarste van de laatste ' + laatsteDrie.length + (laatsteDrie.length === 1 ? ' week' : ' weken') + ' trainde je ' + duur(hoogste) + '. Het plan vraagt ' + duur(plan) + '. Dat is een te grote stap, dus deze week wordt ' + NU + '.');
         }
       } else if (w > 1) {
         redenen.push('Er zijn nog geen trainingen van de afgelopen weken bekend. Deze week volgt daarom het plan.');
@@ -955,7 +957,10 @@
     });
     if (korter) redenen.push('Je langste loop van de afgelopen 30 dagen was ' + duur(invoer.langsteLoop) + '. Een loop wordt hooguit 10 procent langer: ' + duur(korter.nu) + ' in plaats van ' + duur(korter.was) + '.');
     if (sessies.length < gewoon) redenen.push('Er staan deze week ' + sessies.length + ' trainingen in plaats van ' + gewoon + ', zodat de trainingen die blijven een zinnige lengte houden.');
-    return { w: w, minuten: minuten, plan: plan, soort: soort, redenen: redenen, sessies: sessies, teVeel: teVeel, rustig: rustig, langsteLoop: invoer.langsteLoop, voorrang: voorrang, loopt: loopt };
+    var echtTotaal = duur(weekTotaal(sessies).alles);
+    redenen = redenen.map(function (r) { return r.split(NU).join(echtTotaal); });
+    // loopKorter: de looplimiet maakt een loop korter dan het plan ({was, nu}); de app zet zo'n week niet vanzelf weg als het veel scheelt
+    return { w: w, minuten: minuten, plan: plan, soort: soort, redenen: redenen, sessies: sessies, teVeel: teVeel, rustig: rustig, langsteLoop: invoer.langsteLoop, voorrang: voorrang, loopt: loopt, loopKorter: korter };
   }
 
   // ---------- verplaatsen controleren ----------
@@ -998,6 +1003,7 @@
     if (sport === 'loop') {
       if (!hartslagKlopt) return null;
       var u = { drempelHartslag: Math.round(i.hartslag) };
+      if (i.km > 1000) i = { hartslag: i.hartslag, km: i.km / 1000 }; // de afstand in meters ingevuld
       if (i.km >= 3 && i.km <= 12) { var sec = Math.round(30 * 60 / i.km); u.drempelTempo = Math.floor(sec / 60) + ':' + twee(sec % 60); u.drempelTempoSec = sec; }
       return u;
     }
