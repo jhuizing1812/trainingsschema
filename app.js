@@ -557,9 +557,10 @@
   }
 
   /* De uitslag van een veldtest. Zij leest de getallen af van haar horloge of de Tacx; de app rekent er de drempel uit.
-     De uitslag staat bij de dag van de test in haar eigen aantekeningen: {t: {loop: [hartslag, km], fiets: [watt, hartslag]}}. */
-  function testBlok(s, plek) {
-    var loop = s.sport === 'loop', was = ((((S.wel[s.datum] || {}).eigen || {}).t || {})[s.sport]) || [];
+     De uitslag staat bij de dag van de test in haar eigen aantekeningen: {t: {loop: [hartslag, km], fiets: [watt, hartslag]}}.
+     Met los (onder Vorm) kiest ze zelf de dag: voor een test die ze op een andere dag deed dan gepland, of die uit de week viel. */
+  function testBlok(s, plek, los) {
+    var loop = s.sport === 'loop', idD = 'test-' + plek + '-' + s.id + '-d', vroegst = M.plusDagen(M.SEIZOEN.start, -42), was = ((((S.wel[s.datum] || {}).eigen || {}).t || {})[s.sport]) || [];
     var idA = 'test-' + plek + '-' + s.id + '-a', idB = 'test-' + plek + '-' + s.id + '-b', fout = h('p', { class: 'foutregel', role: 'alert' });
     var veld = function (id, label, waarde, stap, hulp) {
       return h('div', { class: 'veld' }, [h('label', { for: id }, label), h('input', { id: id, type: 'number', inputmode: 'decimal', step: stap, min: 0, value: waarde != null ? waarde : '' }), hulp ? h('small', null, hulp) : null]);
@@ -573,11 +574,15 @@
       ev.preventDefault();
       var a = getal(idA), b = getal(idB);
       if (!uitslagVan(a, b)) { fout.textContent = loop ? 'Vul de gemiddelde hartslag van de laatste 20 minuten in, tussen 100 en 230.' : 'Vul het gemiddelde vermogen van de 20 minuten in, tussen 50 en 600 watt.'; return; }
+      if (loop && b > 1000) b = Math.round(b) / 1000; // de afstand in meters ingevuld: bewaren in kilometers
+      var datum = los ? $(idD).value : s.datum;
+      if (!/^\d{4}-\d\d-\d\d$/.test(datum) || datum > S.vandaag || datum < vroegst) { fout.textContent = 'Kies de dag van de test: vandaag of eerder.'; return; }
       doe(form.querySelector('button[type=submit]'), function () {
-        return wijzigDag(s.datum, function (d) { d.eigen.t = d.eigen.t || {}; d.eigen.t[s.sport] = [a, b]; }).then(function () { zetMaten(); bericht('Opgeslagen'); teken(); });
+        return wijzigDag(datum, function (d) { d.eigen.t = d.eigen.t || {}; d.eigen.t[s.sport] = [a, b]; }).then(function () { zetMaten(); bericht('Opgeslagen'); teken(); });
       }, fout).catch(function () {});
     } }, [
-      h('h4', null, 'Uitslag van de test'),
+      h('h4', null, los ? (loop ? 'Looptest: 30 minuten' : 'Fietstest: 20 minuten') : 'Uitslag van de test'),
+      los ? h('div', { class: 'veld' }, [h('label', { for: idD }, 'Dag van de test'), h('input', { id: idD, type: 'date', value: s.datum, min: vroegst, max: S.vandaag })]) : null,
       loop ? veld(idA, 'Gemiddelde hartslag van de laatste 20 minuten', was[0], 1, 'Dat is de tweede ronde op je horloge, als je na 10 minuten op de rondeknop drukte.')
         : veld(idA, 'Gemiddeld vermogen van de 20 minuten, in watt', was[0], 1),
       loop ? veld(idB, 'Afstand in de 30 minuten, in kilometers', was[1], 0.01, 'Hiermee rekent de app je richttempo\'s uit.')
@@ -1234,6 +1239,11 @@
     if (ft) regels.push('Fietstest van ' + M.datumKort(ft.datum) + ': drempelvermogen ' + ft.uitslag.drempelVermogen + ' watt' + (ft.uitslag.testHartslag ? ', hartslag in de test ' + ft.uitslag.testHartslag : '') + '.');
     if (!lt && !ft && (loop || fiets)) regels.push('Nog geen test ingevuld. De looptest staat in week ' + M.SEIZOEN.tests.loop.join(' en ') + ', de fietstest in week ' + M.SEIZOEN.tests.fiets.join(' en ') + '.');
     regels.forEach(function (r) { hok.appendChild(h('p', { class: 'bron' }, r)); });
+    // Een test invullen los van de testdag: de laatste uitslag staat erin en is te wijzigen.
+    var losse = function (sport, t) { return testBlok({ sport: sport, datum: t ? t.datum : S.vandaag, id: 'los-' + sport }, 'vorm', true); };
+    var klap = h('details', { class: 'kaart testklap', style: 'margin-top:12px', open: !!S.testOpen }, [h('summary', null, lt || ft ? 'Test invullen of wijzigen' : 'Test invullen'), losse('loop', lt), losse('fiets', ft)]);
+    klap.addEventListener('toggle', function () { S.testOpen = klap.open; });
+    hok.appendChild(klap);
     return hok;
   }
   function tekenVorm() {

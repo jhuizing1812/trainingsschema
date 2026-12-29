@@ -269,6 +269,7 @@ body.sleept .dag.dicht{opacity:.4}
 .schuif{overflow-x:auto}
 .schuif svg{display:block;min-width:600px;width:100%;height:auto}
 svg text{font-family:var(--mono);font-size:12px;fill:var(--zacht)}
+details.testklap summary{cursor:pointer;font-weight:600;padding:11px 0}
 details.alstabel{margin-top:6px}
 details.alstabel summary{cursor:pointer;font-weight:600;font-size:14px;min-height:44px;display:flex;align-items:center;color:var(--zacht)}
 details.alstabel summary:hover{color:var(--inkt)}
